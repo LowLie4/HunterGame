@@ -23,6 +23,7 @@ const view = { yaw: 0, pitch: 0 };
 let acc = 0, alpha = 0, lastTime = performance.now();
 let aimIdx = -1;
 let menuAngle = 0;
+let debugCam = null;          // { pos, look, focusY } solo para capturas automáticas
 const prev = new Map();       // posiciones del paso anterior para interpolar
 const noiseTrack = new Map(); // distancia recorrida para el ruido al moverse
 const renderHidden = new Set();
@@ -55,7 +56,7 @@ function boot() {
   input.on(onAction);
   requestAnimationFrame(frame);
   // Gancho para pruebas automáticas en el navegador (herramienta de desarrollo)
-  window.__escondecosas = { get session() { return session; }, renderer, view, startPractice, input, audio };
+  window.__escondecosas = { get session() { return session; }, renderer, view, startPractice, input, audio, setDebugCam: (c) => { debugCam = c; } };
 }
 
 function availableMap(id) {
@@ -65,6 +66,7 @@ function availableMap(id) {
 function applySettings(k) {
   if (!k || k === 'quality') { if (k) renderer.setQuality(settings.quality); }
   if (!k || k === 'fov') renderer.setFov(settings.fov);
+  if (!k || k === 'post') renderer.setPost(settings.post !== false);
   input.sens = settings.sens;
   input.invertY = settings.invertY;
   audio.setVolumes({ master: settings.master, sfx: settings.sfx, music: settings.music });
@@ -106,6 +108,7 @@ function startPractice(team) {
   S.startPractice(sim, profile.id, team);
   sim.events.length = 0;
   session = { sim, localId: profile.id, practice: true, paused: false };
+  renderer.world = sim.world;
   prev.clear();
   view.yaw = 0; view.pitch = 0;
   acc = 0;
@@ -219,6 +222,13 @@ function lerpPos(p) {
 function draw(dt) {
   if (!renderer) return;
   if (!session) {
+    // Cámara fija para capturas automáticas (herramienta de desarrollo)
+    if (debugCam) {
+      renderer.camera.position.set(...debugCam.pos);
+      renderer.camera.lookAt(...debugCam.look);
+      renderer.render(dt, debugCam.focusY ?? 0);
+      return;
+    }
     // Fondo del menú: la cámara da vueltas alrededor del mapa
     menuAngle += dt * 0.06;
     const m = renderer.map;

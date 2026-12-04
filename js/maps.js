@@ -6,6 +6,9 @@ import { DECOR } from './decor.js';
 import { makeRng, hashString } from './rng.js';
 
 const PI = Math.PI, H = PI / 2;
+// Materiales de fachada: su lado de la pared es el de fuera (lleva contraventanas, no rodapiés)
+const EXTERIOR = new Set(['fachada', 'fachada2', 'tablas_ext']);
+const RUSTICO = new Set(['madera_vieja']);
 
 // ---------------------------------------------------------------------------
 // Constructor de mapas
@@ -17,7 +20,11 @@ class MapBuilder {
     this.props = [];    // { t, x, y, z, yaw, tint }
     this.deco = [];     // { d, x, y, z, yaw, rx, k }
     this.rng = makeRng(hashString(id));
+    this.levels = [0];  // alturas de los suelos (para rodapiés y molduras)
   }
+
+  // Caja solo visual (sin colisión): rodapiés, marcos, molduras, contraventanas…
+  trim(x0, y0, z0, x1, y1, z1, m = 'rodapie') { this.box(x0, y0, z0, x1, y1, z1, m, false); }
 
   // Caja de estructura. m: nombre de material o materiales por cara
   box(x0, y0, z0, x1, y1, z1, m, col = true) {
@@ -44,18 +51,75 @@ class MapBuilder {
     const mats = axis === 0
       ? { nz: mNeg, pz: mPos, px: mNeg, nx: mNeg, py: mNeg, ny: mNeg }
       : { nx: mNeg, px: mPos, pz: mNeg, nz: mNeg, py: mNeg, ny: mNeg };
-    const seg = (s0, s1, ya, yb) => {
-      if (s1 - s0 < 0.01 || yb - ya < 0.01) return;
-      if (axis === 0) this.box(s0, ya, c - t / 2, s1, yb, c + t / 2, mats);
-      else this.box(c - t / 2, ya, s0, c + t / 2, yb, s1, mats);
+    // Caja en coordenadas de la pared: s a lo largo, y en altura, o0..o1 de grosor respecto al centro
+    const put = (s0, s1, ya, yb, o0, o1, m, col) => {
+      if (s1 - s0 < 0.005 || yb - ya < 0.005) return;
+      if (axis === 0) this.box(s0, ya, c + o0, s1, yb, c + o1, m, col);
+      else this.box(c + o0, ya, s0, c + o1, yb, s1, m, col);
     };
+    const seg = (s0, s1, ya, yb) => put(s0, s1, ya, yb, -t / 2, t / 2, mats, true);
     const hs = huecos.slice().sort((p, q) => p[0] - q[0]);
+    const floorY = this.levels.filter((l) => l >= y0 - 0.001).reduce((a, b) => Math.min(a, b), Infinity);
+    const fy = floorY === Infinity ? y0 : floorY;
+    const isDoor = (h) => h[2] - fy < 0.3;
+    const T = t / 2;
     // Alféizar blanco bajo cada ventana (sobresale un poco por los dos lados)
     for (const [ha, hb, hy0] of hs) {
       if (hy0 - y0 < 0.4) continue;
-      const o = t / 2 + 0.07;
-      if (axis === 0) this.box(ha - 0.06, hy0 - 0.06, c - o, hb + 0.06, hy0, c + o, 'barandilla');
-      else this.box(c - o, hy0 - 0.06, ha - 0.06, c + o, hy0, hb + 0.06, 'barandilla');
+      put(ha - 0.06, hb + 0.06, hy0 - 0.06, hy0, -T - 0.07, T + 0.07, 'barandilla', true);
+    }
+    // Marcos de puertas y ventanas (atraviesan la pared y sobresalen 3 cm por cada lado)
+    for (const h of hs) {
+      const [ha, hb, hy0, hy1] = h;
+      const w = isDoor(h) ? 0.09 : 0.07;
+      const top = Math.min(y1, hy1 + w);
+      if (ha - w >= a0 - 0.001) put(ha - w, ha, isDoor(h) ? fy : hy0, top, -T - 0.03, T + 0.03, 'rodapie', false);
+      if (hb + w <= a1 + 0.001) put(hb, hb + w, isDoor(h) ? fy : hy0, top, -T - 0.03, T + 0.03, 'rodapie', false);
+      if (hy1 < y1 - 0.01) put(Math.max(a0, ha - w), Math.min(a1, hb + w), hy1, top, -T - 0.03, T + 0.03, 'rodapie', false);
+    }
+    // Por cada lado: rodapié y moldura (dentro) o contraventanas y jardineras (fuera)
+    for (const [side, m] of [[-1, mNeg], [1, mPos]]) {
+      const o0 = side < 0 ? -T - 0.022 : T, o1 = side < 0 ? -T : T + 0.022;
+      if (EXTERIOR.has(m)) {
+        for (const h of hs) {
+          const [ha, hb, hy0, hy1] = h;
+          if (isDoor(h)) continue;
+          const sw = (hb - ha) / 2 + 0.02;
+          const clear = (s0, s1) => s0 >= a0 + 0.1 && s1 <= a1 - 0.1 && !hs.some((g) => g !== h && s1 > g[0] - 0.12 && s0 < g[1] + 0.12);
+          const so0 = side < 0 ? -T - 0.075 : T + 0.035, so1 = side < 0 ? -T - 0.035 : T + 0.075;
+          if (clear(ha - 0.08 - sw, ha - 0.08) && clear(hb + 0.08, hb + 0.08 + sw)) {
+            put(ha - 0.08 - sw, ha - 0.08, hy0, hy1, so0, so1, 'contraventana', false);
+            put(hb + 0.08, hb + 0.08 + sw, hy0, hy1, so0, so1, 'contraventana', false);
+          }
+          // Jardinera con flores bajo las ventanas grandes
+          if (hy0 - fy > 0.85 && hb - ha >= 1.4) {
+            const j0 = side < 0 ? -T - 0.3 : T + 0.02, j1 = side < 0 ? -T - 0.02 : T + 0.3;
+            put(ha + 0.1, hb - 0.1, hy0 - 0.3, hy0 - 0.08, j0, j1, { py: 'tierra', px: 'contraventana', nx: 'contraventana', pz: 'contraventana', nz: 'contraventana', ny: 'contraventana' }, false);
+            const mid = (j0 + j1) / 2;
+            for (let k = 0; k < Math.floor((hb - ha) / 0.6); k++) {
+              const sx = ha + 0.35 + k * 0.6;
+              if (axis === 0) this.decor('flores', sx, hy0 - 0.08, c + mid, this.rng() * 6, 0, 0.55);
+              else this.decor('flores', c + mid, hy0 - 0.08, sx, this.rng() * 6, 0, 0.55);
+            }
+          }
+        }
+        continue;
+      }
+      // Rodapié (se corta en las puertas)
+      if (!RUSTICO.has(m)) {
+        let cur = a0;
+        for (const h of hs) {
+          if (!isDoor(h)) continue;
+          put(cur, h[0] - 0.09, fy, fy + 0.1, o0, o1, 'rodapie', false);
+          cur = h[1] + 0.09;
+        }
+        put(cur, a1, fy, fy + 0.1, o0, o1, 'rodapie', false);
+      }
+      // Moldura en el techo
+      if (!RUSTICO.has(m) && y1 - fy > 2.2) {
+        const m0 = side < 0 ? -T - 0.06 : T, m1 = side < 0 ? -T : T + 0.06;
+        put(a0, a1, y1 - 0.09, y1, m0, m1, 'rodapie', false);
+      }
     }
     let cur = a0;
     for (const [ha, hb, hy0, hy1] of hs) {
@@ -164,7 +228,15 @@ class MapBuilder {
   tree(x, z, kind = 'arbol') {
     this.decor(kind, x, 0, z, this.rng() * PI * 2);
     this.box(x - 0.2, 0, z - 0.2, x + 0.2, 3.5, z + 0.2, 'nada', true);
-    this.solids[this.solids.length - 1].hidden = true;
+    Object.assign(this.solids[this.solids.length - 1], { hidden: true, ao: true });
+  }
+
+  // Seto de 2 m a lo largo de x o de z (decoración con colisión)
+  hedge(x, z, alongZ = false) {
+    this.decor('seto', x, 0, z, alongZ ? H : 0);
+    const hx = alongZ ? 0.4 : 1, hz = alongZ ? 1 : 0.4;
+    this.box(x - hx, 0, z - hz, x + hx, 1.0, z + hz, 'nada', true);
+    Object.assign(this.solids[this.solids.length - 1], { hidden: true, ao: true });
   }
 }
 
@@ -186,7 +258,8 @@ function topOf(def, lx, lz) {
 function buildCasa() {
   const b = new MapBuilder('casa');
   const L0 = 0, L1 = 3.2, L2 = 6.4, TOP = 9.0;
-  const F = 'fachada';
+  b.levels = [L0, L1, L2];
+  const F = 'fachada', F2 = 'fachada2', F3 = 'tablas_ext';
   const door = (a, w = 1.2, y = 0, h = 2.2) => [a, a + w, y, y + h];
   const win = (a, w, y, sill = 1.0, top = 2.1) => [a, a + w, y + sill, y + top];
 
@@ -262,10 +335,10 @@ function buildCasa() {
   b.rail(1, 12.6, 7, 12.6, L1);
   b.rail(1, 12.6, 1, 14, L1);
   const z0 = L1 - 0.2, z1 = L2 - 0.2;
-  b.wallX(0, -0.1, 20.1, z0, z1, F, 'papel_rosa', [win(2.5, 2, L1), door(8, 1.2, L1), win(14, 2, L1), win(17.5, 1.5, L1)]);
-  b.wallX(14, -0.1, 20.1, z0, z1, 'papel_azul', F, [win(10, 2, L1), win(15, 2, L1)]);
-  b.wallZ(0, 0, 14, z0, z1, F, 'papel_rosa', [win(3, 2, L1), win(10, 1, L1)]);
-  b.wallZ(20, 0, 14, z0, z1, 'papel_azul', F, [win(3, 2, L1), win(11, 1.5, L1)]);
+  b.wallX(0, -0.1, 20.1, z0, z1, F2, 'papel_rosa', [win(2.5, 2, L1), door(8, 1.2, L1), win(14, 2, L1), win(17.5, 1.5, L1)]);
+  b.wallX(14, -0.1, 20.1, z0, z1, 'papel_azul', F2, [win(10, 2, L1), win(15, 2, L1)]);
+  b.wallZ(0, 0, 14, z0, z1, F2, 'papel_rosa', [win(3, 2, L1), win(10, 1, L1)]);
+  b.wallZ(20, 0, 14, z0, z1, 'papel_azul', F2, [win(3, 2, L1), win(11, 1.5, L1)]);
   b.wallZ(11, 0.1, 7.9, L1, z1, 'papel_rosa', 'papel_azul', [door(5.8, 1.2, L1)]);
   b.wallX(8, 0.1, 11, L1, z1, 'papel_rosa', 'papel_azul', [door(5, 1.2, L1)]);
   b.wallX(8, 11, 19.9, L1, z1, 'papel_azul', 'papel_azul', [door(11.5, 1.2, L1)]);
@@ -286,10 +359,10 @@ function buildCasa() {
   b.floor(19, 8.1, 20, 9.4, L2, 'tablas', 'yeso');
   b.floor(0, 9.4, 20, 14, L2, 'tablas', 'yeso');
   const a0 = L2 - 0.2;
-  b.wallX(0, -0.1, 20.1, a0, TOP, F, 'madera_vieja', [win(4, 1.2, L2, 0.9, 1.8)]);
-  b.wallX(14, -0.1, 20.1, a0, TOP, 'madera_vieja', F, [win(14, 1.2, L2, 0.9, 1.8)]);
-  b.wallZ(0, 0, 14, a0, TOP, F, 'madera_vieja', [win(6, 1.2, L2, 0.9, 1.8)]);
-  b.wallZ(20, 0, 14, a0, TOP, 'madera_vieja', F, [win(4, 1.2, L2, 0.9, 1.8)]);
+  b.wallX(0, -0.1, 20.1, a0, TOP, F3, 'madera_vieja', [win(4, 1.2, L2, 0.9, 1.8)]);
+  b.wallX(14, -0.1, 20.1, a0, TOP, 'madera_vieja', F3, [win(14, 1.2, L2, 0.9, 1.8)]);
+  b.wallZ(0, 0, 14, a0, TOP, F3, 'madera_vieja', [win(6, 1.2, L2, 0.9, 1.8)]);
+  b.wallZ(20, 0, 14, a0, TOP, 'madera_vieja', F3, [win(4, 1.2, L2, 0.9, 1.8)]);
   b.floor(-0.1, -0.1, 20.1, 14.1, TOP + 0.2, 'tejado', 'madera_vieja');
   // Altillo del desván: plataforma baja donde solo caben objetos pequeños
   b.box(1, L2, 1, 6, L2 + 1.2, 5, { py: 'tablas', ny: 'madera_vieja', px: 'madera_vieja', nx: 'madera_vieja', pz: 'madera_vieja', nz: 'madera_vieja' });
@@ -309,8 +382,25 @@ function buildCasa() {
   b.box(-0.16, 0, 11.25, -0.1, 0.45, 14.1, 'ladrillo');
   b.box(20.1, 0, -0.1, 20.16, 0.45, 1.95, 'ladrillo');
   b.box(20.1, 0, 3.25, 20.16, 0.45, 14.1, 'ladrillo');
-  // Tejado a dos aguas (solo visual)
-  b.solids.push({ b: [-0.4, TOP + 0.2, -0.4, 20.4, TOP + 2.6, 14.4], m: 'tejado', col: false, roof: true });
+  // Tejado a dos aguas (solo visual), con alero, tabla de remate, cumbrera y chimenea
+  const RY0 = TOP + 0.02, RY1 = TOP + 4.3, RZ = 7.0;
+  b.solids.push({ b: [-0.55, RY0, -0.65, 20.55, RY1, 14.65], m: 'tejado', col: false, roof: true, gable: 'tablas_ext', under: 'madera_vieja', gx: [-0.1, 20.1], gz: [-0.1, 14.1] });
+  b.trim(-0.55, RY0 - 0.14, -0.7, 20.55, RY0 + 0.06, -0.6);
+  b.trim(-0.55, RY0 - 0.14, 14.6, 20.55, RY0 + 0.06, 14.7);
+  b.trim(-0.6, RY1 - 0.08, RZ - 0.16, 20.6, RY1 + 0.12, RZ + 0.16, 'tejado');
+  b.trim(6.35, TOP + 0.2, 7.35, 7.45, RY1 + 1.0, 8.35, 'ladrillo');
+  b.trim(6.25, RY1 + 1.0, 7.25, 7.55, RY1 + 1.15, 8.45, 'piedra');
+  b.trim(6.6, RY1 + 1.15, 7.6, 7.2, RY1 + 1.35, 8.1, 'hollin');
+  // Porche de la puerta principal
+  b.box(-1.5, 2.5, 9.15, 0.0, 2.66, 12.05, { py: 'tejado', ny: 'rodapie', px: 'rodapie', nx: 'rodapie', pz: 'rodapie', nz: 'rodapie' });
+  b.box(-1.44, 0.02, 9.25, -1.3, 2.5, 9.39, 'rodapie');
+  b.box(-1.44, 0.02, 11.81, -1.3, 2.5, 11.95, 'rodapie');
+  // Parterres con flores junto a la fachada
+  const parterre = { py: 'tierra', px: 'ladrillo', nx: 'ladrillo', pz: 'ladrillo', nz: 'ladrillo', ny: 'tierra' };
+  b.box(0.4, 0, -0.95, 5.6, 0.14, -0.16, parterre);
+  b.box(20.16, 0, 5.0, 20.95, 0.14, 9.5, parterre);
+  for (let x = 0.8; x < 5.4; x += 0.75) b.decor('flores', x, 0.14, -0.55, b.rng() * 6, 0, 0.8);
+  for (let z = 5.4; z < 9.3; z += 0.75) b.decor('flores', 20.55, 0.14, z, b.rng() * 6, 0, 0.8);
 
   // ----- Objetos: salón -----
   b.decor('alfombra', 4.2, 0, 3.6);
@@ -530,6 +620,9 @@ function buildCasa() {
   for (const [x, z] of [[-1.5, -1.5], [19.0, -3.5], [-2.0, 13.0], [8.0, 15.4], [16.5, 15.6], [22.0, -0.5], [-5, 9]]) b.decor('arbusto', x, 0, z, b.rng() * 6);
   for (const [x, z] of [[1, -3], [6, -4.5], [11, -5], [-2, -6], [18, -5.5], [22, 3], [-4, 12], [4, 16], [14, 17], [24, 15]]) b.decor('flores', x, 0, z, b.rng() * 6);
   b.decor('buzon', -5.0, 0, 12.2, H);
+  // Setos junto a la valla
+  for (const x of [17, 19, 21, 23, 25]) b.hedge(x, -9.55);
+  for (const z of [-8.5, -6.5, -4.5]) b.hedge(-5.55, z, true);
   b.decor('farola', -5.2, 0, 8.6);
 
   return {
@@ -538,6 +631,8 @@ function buildCasa() {
     desc: 'Salón, cocina, baño, dormitorio, desván y jardín.',
     dark: false,
     music: 'casa',
+    indoor: [-0.6, -1.8, 20.6, 14.6],
+    outside: { ground: '#86cf73', hill: '#9bd88a' },  // prado y colinas más allá de la valla (solo visual)  // zona cubierta: dentro, lo de pisos de arriba no da sombra
     sky: { top: '#5ab8ff', bottom: '#d8f1ff', fog: '#cfeaff', fogNear: 55, fogFar: 150 },
     sun: { color: '#fff4dc', intensity: 1.6, ambient: 1.05 },
     levels: [L0, L1, L2, TOP + 0.2],

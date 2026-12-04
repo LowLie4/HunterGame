@@ -76,18 +76,29 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
 
 ## Ajustes
 
-Calidad gráfica (baja, media, alta: sombras, resolución y densidad de decoración), sensibilidad del ratón,
-campo de visión, invertir el eje vertical, volúmenes y contador de FPS. Se guardan en el navegador
-junto con el nombre, el color y el sombrero.
+Calidad gráfica, sensibilidad del ratón, campo de visión, invertir el eje vertical, contorno de dibujo
+animado y brillo (activado por defecto), volúmenes y contador de FPS. Se guardan en el navegador junto con
+el nombre, el color y el sombrero.
+
+| Calidad | Qué incluye |
+| --- | --- |
+| Baja | Sin sombras ni efectos, objetos más sencillos, menos resolución y menos decoración. Para ordenadores modestos. |
+| Media | Sombras, contorno de dibujo animado, brillo suave, bordes biselados y césped en el jardín. |
+| Alta | Sombras más nítidas, texturas a 512 px, objetos con más segmentos, más césped y resolución completa. |
 
 ## Tecnología
 
 - [Three.js](https://threejs.org/) 0.160 copiado en `vendor/` y cargado con *import map*. Módulos ES,
   sin paso de compilación.
 - Física y reglas a 60 Hz con paso fijo en módulos puros (sin Three.js ni DOM), probados con Node.
-- Toda la estructura de un mapa se dibuja en **una sola llamada** gracias a una textura por capas;
-  los objetos repetidos van en `InstancedMesh`. Una única luz con sombra, cuyo plano cercano se coloca
-  justo bajo el techo del piso en el que estás.
+- Toda la estructura de un mapa se dibuja en **una sola llamada** gracias a una textura por capas
+  (el canal alfa guarda la rugosidad de cada material); los objetos repetidos van en `InstancedMesh`.
+- Una única luz con sombra, algo inclinada. Lo que está por encima del techo del piso en el que estás
+  no proyecta sombra, y todo lo fijo da sombra desde una sola geometría fusionada.
+- La oclusión ambiental (rincones más oscuros) se calcula al cargar el mapa con cajas (`js/ao.js`, puro)
+  y se guarda en el color de cada vértice. La luz ambiente sale de un entorno generado por código.
+- Postprocesado propio y ligero (`js/post.js`): contorno a partir de la profundidad, brillo suave,
+  saturación, viñeta y curva de tono. Son 4 pasadas de pantalla completa.
 - Multijugador P2P con [Trystero](https://github.com/dmotz/trystero) (`vendor/trystero.mjs`, relés públicos
   de Nostr): *fase 2*.
 
@@ -106,7 +117,9 @@ js/maps.js          mapas como datos y sus constructores
 js/props.js         catálogo de objetos disfrazables (piezas, vida, tamaño y sonido)
 js/decor.js         decoración no disfrazable (árboles, cuadros, alfombras…)
 js/rng.js           números aleatorios con semilla
-js/render.js        escena Three.js, cámaras y efectos
+js/ao.js            oclusión ambiental a partir de cajas (puro)
+js/render.js        escena Three.js: luces, cielo, césped, sombras, cámaras y efectos
+js/post.js          postprocesado: contorno, brillo, color y viñeta
 js/models.js        convierte las piezas en geometría (objetos, cazadores, armas, estructura)
 js/textures.js      texturas dibujadas en canvas
 js/audio.js         efectos y silbidos con Web Audio
@@ -126,6 +139,12 @@ Comprobación en un navegador sin cabeza (opcional, necesita Playwright con Chro
 
 ```bash
 node tools/check-browser.mjs
+```
+
+Capturas del mapa desde cámaras fijas para comparar la calidad gráfica (`baja`, `media` o `alta`):
+
+```bash
+node tools/vistas.mjs alta
 ```
 
 ## Licencias

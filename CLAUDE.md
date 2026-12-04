@@ -48,7 +48,8 @@ Estas normas las ha fijado el dueño del proyecto y se respetan siempre.
   estructura, y hacer **commit en español**.
 - No afirmar que algo funciona en el navegador sin haberlo comprobado; decir qué debe probar el usuario.
 - Comprobación automática en navegador: `node tools/check-browser.mjs` (Chromium sin cabeza con Playwright,
-  solo como herramienta de desarrollo; no forma parte del juego).
+  solo como herramienta de desarrollo; no forma parte del juego). Capturas para comparar gráficos:
+  `node tools/vistas.mjs [baja|media|alta]`.
 
 ## Estructura
 ```
@@ -62,8 +63,11 @@ js/physics.js     movimiento, colisiones y rayos (puro)
 js/sim.js         simulación pura: aplica controles, mueve cuerpos, resuelve disparos
 js/maps.js        mapas (datos) y sus constructores
 js/props.js       catálogo de objetos: piezas, vida, tamaño y sonido (datos)
+js/decor.js       decoración no disfrazable (datos)
 js/rng.js         números aleatorios con semilla
+js/ao.js          oclusión ambiental a partir de cajas (puro)
 js/render.js      escena Three.js, cámaras y efectos
+js/post.js        postprocesado propio (contorno, brillo, color)
 js/models.js      convierte piezas de datos en geometría Three.js
 js/textures.js    texturas dibujadas en canvas
 js/audio.js       efectos y música con Web Audio

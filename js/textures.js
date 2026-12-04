@@ -1,9 +1,19 @@
 // Texturas dibujadas en <canvas>. Todas las de la estructura tienen el mismo tamaño para ir en
 // una sola textura por capas (DataArrayTexture) y dibujar todo el mapa en una llamada.
+// Se dibujan siempre en un lienzo lógico de 256 px; en calidad alta se escalan a 512 px reales.
+// El canal alfa guarda la RUGOSIDAD del material (0 = brillante, 1 = mate).
 
 import { makeRng } from './rng.js';
 
 export const TEX_SIZE = 256;
+
+// Rugosidad de cada material (lo que no esté aquí es 0.9)
+const ROUGH = {
+  parquet: 0.5, tablas: 0.75, tablas_ext: 0.8, madera_vieja: 0.85, escalera: 0.55, repisa: 0.55,
+  barandilla: 0.45, rodapie: 0.45, valla: 0.8, baldosa: 0.28, baldosa_azul: 0.28, azulejo: 0.22,
+  azulejo_lav: 0.22, azulejo_bano: 0.2, moqueta: 1, yeso: 0.95, cesped: 1, tierra: 1, piedra: 0.85,
+  ladrillo: 0.9, hollin: 1, encimera: 0.3, mueble: 0.4, tejado: 0.6, contraventana: 0.6,
+};
 
 // Metros que ocupa una repetición de cada textura
 const SCALE = {
@@ -11,13 +21,15 @@ const SCALE = {
   moqueta: 2, papel_amarillo: 1.4, papel_verde: 1.4, papel_rosa: 1.4, papel_azul: 1.4, yeso: 3,
   fachada: 2.5, cesped: 3, tierra: 3, piedra: 1.6, valla: 1.8, escalera: 1.2, barandilla: 1,
   ladrillo: 1.2, repisa: 1, hollin: 1, encimera: 1.5, mueble: 1.2, tablas: 2, tablas_ext: 2,
-  madera_vieja: 2, tejado: 1.6, nada: 1,
+  madera_vieja: 2, tejado: 1.6, nada: 1, rodapie: 1, fachada2: 2.5, contraventana: 1.2,
 };
 
-function ctx2d() {
+function ctx2d(size) {
   const c = document.createElement('canvas');
-  c.width = c.height = TEX_SIZE;
-  return [c, c.getContext('2d')];
+  c.width = c.height = size;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.scale(size / TEX_SIZE, size / TEX_SIZE);
+  return [c, g];
 }
 
 // Ruido suave por puntos (da textura sin parecer sucio)
@@ -179,20 +191,45 @@ const DRAW = {
     }
   },
   nada: (g) => { g.fillStyle = '#ff00ff'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE); },
+  // Rodapiés, marcos y molduras: madera pintada de blanco con una ranura
+  rodapie: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#fffaf2'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 120, ['#f1e8da', '#ffffff'], 2, 5, 0.35);
+    g.fillStyle = 'rgba(150,120,90,0.18)';
+    for (let y = 0; y < S; y += 32) g.fillRect(0, y + 28, S, 2);
+  },
+  // Fachada de arriba: estuco crema con sillares suaves
+  fachada2: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#fff1cf'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 600, ['#f6e2b4', '#fff8e6'], 2, 5, 0.5);
+    g.strokeStyle = 'rgba(190,150,90,0.16)'; g.lineWidth = 2;
+    for (let y = 0; y < S; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke(); }
+  },
+  // Contraventanas verdes de lamas
+  contraventana: (g) => {
+    const S = TEX_SIZE; g.fillStyle = '#3fae7a'; g.fillRect(0, 0, S, S);
+    for (let y = 0; y < S; y += 21) {
+      g.fillStyle = '#2f8d61'; g.fillRect(0, y, S, 6);
+      g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, y + 7, S, 3);
+    }
+  },
 };
 
-// Dibuja todas las texturas y devuelve { names, index, scale, data (Uint8Array con todas las capas) }
-export function buildTextureLayers() {
+// Dibuja todas las texturas y devuelve { names, index, scale, data (Uint8Array con todas las capas), size }
+export function buildTextureLayers(size = TEX_SIZE) {
   const names = Object.keys(DRAW);
-  const data = new Uint8Array(TEX_SIZE * TEX_SIZE * 4 * names.length);
+  const px = size * size * 4;
+  const data = new Uint8Array(px * names.length);
   names.forEach((n, i) => {
-    const [c, g] = ctx2d();
+    const [, g] = ctx2d(size);
     DRAW[n](g, makeRng(i * 977 + 13));
-    data.set(g.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data, i * TEX_SIZE * TEX_SIZE * 4);
-    void c;
+    const img = g.getImageData(0, 0, size, size).data;
+    const a = Math.round((ROUGH[n] ?? 0.9) * 255);
+    for (let k = 3; k < px; k += 4) img[k] = a;
+    data.set(img, i * px);
   });
   const index = Object.fromEntries(names.map((n, i) => [n, i]));
-  return { names, index, scale: SCALE, data, size: TEX_SIZE };
+  return { names, index, scale: SCALE, data, size };
 }
 
 // Mancha de pintura (canal alfa) para las salpicaduras
@@ -208,5 +245,19 @@ export function splatCanvas() {
     g.beginPath(); g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, s, 0, 7); g.fill();
     g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(a - 0.2) * r, 64 + Math.sin(a - 0.2) * r); g.lineTo(64 + Math.cos(a + 0.2) * r, 64 + Math.sin(a + 0.2) * r); g.fill();
   }
+  return c;
+}
+
+// Mancha redonda y difusa para las sombras de contacto (canal alfa)
+export function blobCanvas() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,0.9)');
+  gr.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
   return c;
 }

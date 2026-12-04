@@ -110,3 +110,32 @@ for (const id of availableMaps()) {
     assert.deepEqual(floating, []);
   });
 }
+
+test('casa: los adornos (rodapiés, marcos, molduras, contraventanas) no estorban al caminar', () => {
+  const m = getMap('casa');
+  // Solo los postes del porche son sólidos entre las piezas de remate
+  const solidTrims = m.solids.filter((s) => s.col !== false && ['rodapie', 'contraventana'].includes(typeof s.m === 'string' ? s.m : ''));
+  for (const s of solidTrims) assert.ok(s.b[0] < -1.2 && s.b[4] <= 2.6, 'remate sólido inesperado en ' + s.b.join(','));
+  // Se puede cruzar la puerta principal, la del salón a la cocina y la del jardín trasero
+  const world = createWorld(mapColliders(m));
+  const pasos = [
+    [[-1.0, 0.03, 10.6], [1.0, 0, 0]],   // puerta principal (hacia +x)
+    [[9.8, 0, 3.8], [1.0, 0, 0]],        // salón → cocina
+    [[19.0, 0, 2.6], [1.0, 0, 0]],       // cocina → jardín este
+  ];
+  for (const [[x, y, z], [dx]] of pasos) {
+    const b = createBody(x, y, z);
+    // el cuerpo cabe en el hueco a lo largo del camino
+    for (let t = 0; t <= 2.2; t += 0.05) assert.ok(!bodyBlocked(world, b, x + dx * t, y + 0.05, z), `bloqueado en x=${(x + dx * t).toFixed(2)}, z=${z}`);
+  }
+});
+
+test('decoración: todos los tipos usados en los mapas existen y el seto tiene colisión', () => {
+  const m = getMap('casa');
+  for (const d of m.deco) assert.ok(DECOR[d.d], d.d);
+  const setos = m.deco.filter((d) => d.d === 'seto');
+  assert.ok(setos.length >= 4);
+  const world = createWorld(mapColliders(m));
+  const b = createBody(setos[0].x, 0, setos[0].z);
+  assert.ok(bodyBlocked(world, b, setos[0].x, 0.05, setos[0].z), 'el seto debería bloquear');
+});

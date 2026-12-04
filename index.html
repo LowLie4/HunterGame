@@ -179,13 +179,15 @@
             <div class="seg" id="set-quality">
               <button data-v="baja">Baja</button><button data-v="media">Media</button><button data-v="alta">Alta</button>
             </div>
-            <small>Baja: sin sombras, menos resolución y menos decoración. Alta: sombras nítidas y resolución completa.</small>
+            <small>Baja: sin sombras ni efectos, objetos más sencillos y menos decoración. Media: sombras, contorno y césped.
+              Alta: sombras nítidas, texturas y objetos con más detalle, más césped y resolución completa.</small>
           </label>
+          <label class="check"><input type="checkbox" id="set-post"> Contorno de dibujo animado y brillo (calidad media y alta)</label>
           <label>Sensibilidad del ratón <b id="set-sens-v"></b><input type="range" id="set-sens" min="0.2" max="3" step="0.05"></label>
           <label>Campo de visión <b id="set-fov-v"></b><input type="range" id="set-fov" min="60" max="100" step="1"></label>
           <label class="check"><input type="checkbox" id="set-invert"> Invertir el eje vertical</label>
           <label>Volumen general <b id="set-master-v"></b><input type="range" id="set-master" min="0" max="1" step="0.05"></label>
-          <label>Efectos <b id="set-sfx-v"></b><input type="range" id="set-sfx" min="0" max="1" step="0.05"></label>
+          <label>Efectos de sonido <b id="set-sfx-v"></b><input type="range" id="set-sfx" min="0" max="1" step="0.05"></label>
           <label>Música <b id="set-music-v"></b><input type="range" id="set-music" min="0" max="1" step="0.05"></label>
           <label class="check"><input type="checkbox" id="set-fps"> Mostrar FPS y llamadas de dibujo</label>
         </div>

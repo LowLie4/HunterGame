@@ -31,7 +31,7 @@ export function loadProfile() {
 }
 export const saveProfile = (p) => save(LS_PROFILE, p);
 
-export const DEFAULT_SETTINGS = { quality: 'media', sens: 1, fov: 75, invertY: false, master: 0.8, sfx: 0.9, music: 0.5, fps: false, map: 'casa' };
+export const DEFAULT_SETTINGS = { quality: 'media', sens: 1, fov: 75, invertY: false, master: 0.8, sfx: 0.9, music: 0.5, fps: false, map: 'casa', post: true };
 export function loadSettings() {
   const s = load(LS_SETTINGS, DEFAULT_SETTINGS);
   if (!['baja', 'media', 'alta'].includes(s.quality)) s.quality = 'media';
@@ -132,6 +132,9 @@ export function bindSettings(settings, apply) {
   const inv = $('#set-invert');
   inv.checked = settings.invertY;
   inv.onchange = () => { settings.invertY = inv.checked; apply('invertY'); };
+  const post = $('#set-post');
+  post.checked = settings.post !== false;
+  post.onchange = () => { settings.post = post.checked; apply('post'); };
   const fps = $('#set-fps');
   fps.checked = settings.fps;
   fps.onchange = () => { settings.fps = fps.checked; apply('fps'); };

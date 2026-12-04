@@ -1,8 +1,23 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.1.1',
+    date: '2026-12-04',
+    title: 'Mejora gráfica',
+    items: [
+      'Luz nueva: materiales con brillo suave (las baldosas y la madera reflejan), luz ambiente que viene del cielo y del suelo, y sombras algo inclinadas que se ven mejor.',
+      'Rincones, juntas y bases de muebles más oscuros (oclusión ambiental calculada al cargar el mapa, sin coste al jugar).',
+      'Contorno de dibujo animado, brillo suave en lámparas y cielo, más color y viñeta. Se puede quitar en Ajustes.',
+      'Casa con más detalle: rodapiés, molduras, marcos de puertas y ventanas, contraventanas, jardineras con flores, fachada de dos colores, tejado más inclinado con chimenea, porche, parterres y setos.',
+      'Jardín vivo: cielo con sol, nubes que se mueven, matas de césped y florecillas que se mecen con el viento, y prado con árboles y colinas más allá de la valla.',
+      'Objetos con más detalle: bordes biselados, más segmentos en calidad alta, cojines, botones, paneles, mandos y bombillas que brillan.',
+      'Cazadores que parpadean y se inclinan al correr; sombras de contacto bajo jugadores y objetos pequeños.',
+      'Calidad alta con texturas a 512 px. Menos llamadas de dibujo: todo lo fijo da sombra desde una sola geometría.',
+    ],
+  },
   {
     version: '0.1.0',
     date: '2026-12-04',
