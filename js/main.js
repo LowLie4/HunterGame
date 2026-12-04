@@ -381,6 +381,11 @@ function handleEvents(evs) {
       case EV.HIDE_PROP: renderer.setPropHidden(e.i, true); renderHidden.add(e.i); break;
       case EV.SHOW_PROP: renderer.setPropHidden(e.i, false); renderHidden.delete(e.i); break;
       case EV.RESPAWN: if (e.id === myId) UI.toast('¡De vuelta!', 'green'); break;
+      case EV.AIR_JUMP:
+        // nubecilla bajo el objeto y un «fiu» que también oyen los demás (delata un poco)
+        renderer.burst(e.pos, '#ffffff', 10, 2.2, 0.05);
+        audio.play('doble_salto', { pos: e.id === myId ? null : e.pos });
+        break;
       case EV.PHASE:
         if (e.phase === PHASE.HUNT && !session.practice) { audio.play('empieza'); UI.toast('¡Empieza la caza!', 'red'); }
         break;

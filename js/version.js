@@ -1,8 +1,18 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.1.1';
+export const VERSION = '0.1.2';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.1.2',
+    date: '2026-12-04',
+    title: 'Doble salto para los objetos',
+    items: [
+      'Los objetos pueden dar un segundo salto en el aire: suelta y vuelve a pulsar Espacio (o A en el mando). Se recarga al tocar el suelo.',
+      'El doble salto suelta una nubecilla y un «fiu» que también oyen los cazadores cercanos.',
+      'Las pulsaciones muy cortas de salto ya no se pierden aunque el juego vaya a pocos fotogramas.',
+    ],
+  },
   {
     version: '0.1.1',
     date: '2026-12-04',

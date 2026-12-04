@@ -29,7 +29,8 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
 
 - **Objetos**: apuntan a un objeto del mapa y pulsan **E** para transformarse en él; su vida y su tamaño
   pasan a ser los de ese objeto (los grandes aguantan más, pero se ven más). Pueden bloquear el giro (**R**)
-  para quedarse mirando a la pared y pegarse al suelo (**F**). Cada 30 s sueltan un silbido obligatorio;
+  para quedarse mirando a la pared y pegarse al suelo (**F**). Tienen **doble salto** (pulsar otra vez en el aire)
+  para llegar a escondites altos, pero hace ruido. Cada 30 s sueltan un silbido obligatorio;
   silbar a mano (**Q**) da puntos.
 - **Cazadores**: pistola de agua o lanzabolas de pintura (con dispersión leve) y una granada de pintura
   por ronda. **Disparar a un objeto que no es un jugador les quita vida.**
@@ -40,7 +41,7 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
 | --- | --- |
 | `W` `A` `S` `D` | Moverse |
 | Ratón | Mirar (clic en el juego para capturar el ratón) |
-| `Espacio` | Saltar |
+| `Espacio` | Saltar (los objetos, pulsando otra vez en el aire, dan un doble salto) |
 | Clic | Cazador: disparar · Objeto: transformarse |
 | `E` | Transformarse en el objeto apuntado |
 | `R` | Bloquear / desbloquear la rotación |
@@ -57,7 +58,7 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
 | Mando | Acción |
 | --- | --- |
 | Stick izquierdo / derecho | Moverse / mirar |
-| `A` | Saltar |
+| `A` | Saltar / doble salto (objetos) |
 | `RT` | Disparar / transformarse |
 | `X` | Transformarse |
 | `LB` | Bloquear la rotación |

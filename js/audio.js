@@ -157,6 +157,7 @@ const SOUNDS = {
   paso: (a, o, t, op) => { a.noiseBurst(o, t, 0.06, 0.12 * (op.k ?? 1), 'lowpass', 500, 200); },
   arrastre: (a, o, t, op) => { a.noiseBurst(o, t, 0.18, 0.18 * (op.k ?? 1), 'bandpass', 300 + 400 * (1 - (op.k ?? 1)), 200, 0.8); },
   salto: (a, o, t) => { a.osc(o, 'sine', 300, 600, t, 0.12, 0.12); },
+  doble_salto: (a, o, t) => { a.osc(o, 'sine', 420, 980, t, 0.14, 0.16); a.noiseBurst(o, t, 0.1, 0.12, 'bandpass', 1800, 600); },
   // Interfaz y ronda
   clic: (a, o, t) => { a.osc(o, 'triangle', 700, 900, t, 0.05, 0.15); },
   hover: (a, o, t) => { a.osc(o, 'sine', 1200, 1300, t, 0.03, 0.05); },

@@ -61,6 +61,8 @@ export class Input {
       if (e.code === 'Tab') e.preventDefault();
       if (e.repeat) { this.keys.add(e.code); return; }
       this.keys.add(e.code);
+      // Una pulsación muy corta (entre dos pasos de física) no se pierde: cuenta en el siguiente paso
+      if (e.code === 'Space') this.jumpTap = true;
       const a = KEY_ACTIONS[e.code];
       if (a) this._emit(a, { down: true });
       if (e.code === 'Escape') this._emit('escape');
@@ -99,7 +101,11 @@ export class Input {
   held(name) {
     if (!this.enabled || this.typing) return false;
     const pad = this.pad;
-    if (name === 'jump') return this.keys.has('Space') || !!(pad && pad.buttons[PAD.A]?.pressed);
+    if (name === 'jump') {
+      const tap = this.jumpTap;
+      this.jumpTap = false;
+      return tap || this.keys.has('Space') || !!(pad && pad.buttons[PAD.A]?.pressed);
+    }
     if (name === 'fire') return this.mouse.left || !!(pad && pad.buttons[PAD.RT]?.value > 0.4);
     if (name === 'scores') return this.keys.has('Tab') || !!(pad && pad.buttons[PAD.BACK]?.pressed);
     return false;

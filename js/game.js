@@ -12,10 +12,11 @@ export const PHASE_NAMES = ['Sala', 'Esconderse', 'Caza', 'Fin de ronda'];
 export const EV = {
   PHASE: 0, SHOT: 1, HIT: 2, KILL: 3, DECOY: 4, HUNTER_DOWN: 5, WHISTLE: 6, DISGUISE: 7, NOFIT: 8,
   GRENADE: 9, BOOM: 10, RADAR: 11, ROUND_END: 12, HIDE_PROP: 13, SHOW_PROP: 14, JOIN: 15, LEAVE: 16,
-  LOCK: 17, ANCHOR: 18, RESPAWN: 19,
+  LOCK: 17, ANCHOR: 18, RESPAWN: 19, AIR_JUMP: 20,
 };
 
 export const RULES = {
+  propAirJumps: 1,        // saltos extra en el aire de los objetos (doble salto)
   hideTime: 30,
   huntTime: 210,          // 3,5 min por defecto (configurable de 3 a 4 min)
   endTime: 20,            // segundos de la tabla de fin de ronda antes de la siguiente

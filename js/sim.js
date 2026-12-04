@@ -13,7 +13,7 @@ export const HUNTER_BODY = { hx: 0.3, h: 1.72 };
 export const EYE = 1.55;
 export const USE_RANGE = 4.0;      // distancia máxima para copiar un objeto
 export const SPEED = { hunter: 4.9, prop: 4.5 };
-export const JUMP = { hunter: 7.0, prop: 6.8 };
+export const JUMP = { hunter: 7.0, prop: 6.8, propAir: 6.2 };  // propAir: segundo salto de los objetos
 
 // Botones mantenidos (bits)
 export const BTN = { JUMP: 1, FIRE: 2 };
@@ -166,6 +166,16 @@ function movePlayer(sim, p, live) {
   // Giro del objeto: sigue a la cámara si no está bloqueado
   if (p.team === TEAM.PROP && !p.rotLocked && !p.anchored) turnProp(sim, p, cmd.yaw + Math.PI, extra);
   const isH = p.team === TEAM.HUNTER;
+  // Doble salto (solo objetos): hay que soltar y volver a pulsar en el aire
+  const jumpBtn = !!(cmd.btn & BTN.JUMP);
+  const pressed = jumpBtn && !p.jumpHeld;
+  p.jumpHeld = jumpBtn;
+  if (b.onGround) p.airJumps = isH ? 0 : (g.rules.propAirJumps ?? 0);
+  else if (can && pressed && p.airJumps > 0) {
+    p.airJumps--;
+    b.vy = JUMP.propAir;
+    sim.events.push({ e: EV.AIR_JUMP, id: p.id, pos: [b.x, b.y, b.z] });
+  }
   stepBody(sim.world, b, wx, wz, {
     speed: isH ? SPEED.hunter : SPEED.prop,
     jumpV: isH ? JUMP.hunter : JUMP.prop,

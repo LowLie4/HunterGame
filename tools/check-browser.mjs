@@ -75,6 +75,30 @@ check(/bloqueado/.test(report.estadoObjeto) && /Pegado/.test(report.estadoObjeto
 await page.keyboard.press('KeyQ');
 await wait(300);
 
+// --- Objeto: doble salto con la barra espaciadora (soltar y volver a pulsar en el aire) ---
+const saltar = async (doble) => {
+  // espera a estar en el suelo antes de medir
+  await page.waitForFunction(() => { const g = window.__escondecosas; return g.session.sim.game.players.get(g.session.localId).body.onGround; }, null, { timeout: 10000 });
+  await page.evaluate(() => {
+    const g = window.__escondecosas, p = () => g.session.sim.game.players.get(g.session.localId);
+    window.__y0 = p().body.y; window.__maxY = window.__y0; window.__vigila = true;
+    const mira = () => { if (!window.__vigila) return; window.__maxY = Math.max(window.__maxY, p().body.y); requestAnimationFrame(mira); };
+    requestAnimationFrame(mira);
+  });
+  await page.keyboard.down('Space'); await wait(80); await page.keyboard.up('Space');
+  if (doble) { await wait(220); await page.keyboard.down('Space'); await wait(80); await page.keyboard.up('Space'); }
+  await wait(400);
+  await page.waitForFunction(() => { const g = window.__escondecosas; return g.session.sim.game.players.get(g.session.localId).body.onGround; }, null, { timeout: 10000 });
+  return page.evaluate(() => { window.__vigila = false; return window.__maxY - window.__y0; });
+};
+await page.evaluate(() => window.__escondecosas.startPractice(2));
+await wait(500);
+await placeAndLook(3.0, 0, 2.0, 3.0, 0.5, 6.0, 1.2);
+await wait(300);
+report.saltoSimple = +(await saltar(false)).toFixed(2);
+report.saltoDoble = +(await saltar(true)).toFixed(2);
+check(report.saltoDoble > report.saltoSimple + 0.4, 'el doble salto no sube más que el simple');
+
 // --- Cazador: disparar a un mueble (pierde vida) y a un jugador escondido (le quita vida) ---
 await page.evaluate(() => window.__escondecosas.startPractice(1));
 await wait(600);

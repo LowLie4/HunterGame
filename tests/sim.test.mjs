@@ -216,3 +216,59 @@ test('ningún tipo usado en el mapa tiene un índice fuera del catálogo', () =>
   for (const t of sim.types) assert.ok(PROPS[t]);
   assert.ok(PROP_INDEX.sofa >= 0);
 });
+
+// Salta, suelta y vuelve a pulsar en el aire; devuelve la altura máxima alcanzada
+function alturaSalto(sim, p, doble, mantener = false) {
+  const y0 = p.body.y;
+  let max = y0;
+  for (let i = 0; i < 90; i++) {
+    let btn = 0;
+    if (i < 3) btn = BTN.JUMP;                 // primer salto
+    else if (mantener) btn = BTN.JUMP;          // sin soltar el botón
+    else if (doble && i >= 18 && i < 21) btn = BTN.JUMP; // segundo toque en el aire
+    S.step(sim, new Map([[p.id, cmd({ btn })]]));
+    max = Math.max(max, p.body.y);
+  }
+  return max - y0;
+}
+
+test('doble salto: los objetos saltan más alto pulsando otra vez en el aire', () => {
+  const { sim, p } = practice(TEAM.PROP);
+  const simple = alturaSalto(sim, p, false);
+  steps(sim, 60);
+  const ev0 = sim.events.length;
+  const doble = alturaSalto(sim, p, true);
+  assert.ok(doble > simple + 0.4, `doble ${doble.toFixed(2)} > simple ${simple.toFixed(2)}`);
+  assert.ok(sim.events.slice(ev0).some((e) => e.e === EV.AIR_JUMP && e.id === p.id), 'falta el evento de doble salto');
+  // Mantener pulsado no da doble salto
+  steps(sim, 60);
+  const mantenido = alturaSalto(sim, p, false, true);
+  assert.ok(mantenido < simple + 0.1, `mantenido ${mantenido.toFixed(2)}`);
+});
+
+test('doble salto: solo uno por salto y los cazadores no tienen', () => {
+  const { sim, p } = practice(TEAM.PROP);
+  // Tres toques en el aire: solo cuenta uno
+  let n = 0;
+  for (let i = 0; i < 90; i++) {
+    const btn = i < 2 || (i >= 14 && i < 16) || (i >= 20 && i < 22) || (i >= 26 && i < 28) ? BTN.JUMP : 0;
+    const before = sim.events.length;
+    S.step(sim, new Map([[p.id, cmd({ btn })]]));
+    n += sim.events.slice(before).filter((e) => e.e === EV.AIR_JUMP).length;
+  }
+  assert.equal(n, 1);
+  // Al aterrizar se recarga
+  steps(sim, 30);
+  const doble = alturaSalto(sim, p, true);
+  assert.ok(doble > 1.0, 'se recarga al tocar el suelo');
+
+  const h = practice(TEAM.HUNTER);
+  steps(h.sim, 60);
+  const ev0 = h.sim.events.length;
+  const sc = alturaSalto(h.sim, h.p, false);
+  steps(h.sim, 60);
+  const dc = alturaSalto(h.sim, h.p, true);
+  assert.ok(sc > 0.5, 'el cazador sí salta normal: ' + sc.toFixed(2));
+  assert.ok(Math.abs(dc - sc) < 0.05, 'el cazador no tiene doble salto');
+  assert.ok(!h.sim.events.slice(ev0).some((e) => e.e === EV.AIR_JUMP));
+});
