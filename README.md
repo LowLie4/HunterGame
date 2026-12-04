@@ -3,8 +3,8 @@
 Juego de escondite en 3D para el navegador: un equipo se disfraza de objetos del escenario y el otro
 tiene que encontrarlos. Estilo de juguete *low-poly*, todo el arte y el sonido se generan por código.
 
-> Estado: **fase 1 (esqueleto jugable)**. Hay un modo de práctica de un jugador en la Casa de la abuela.
-> El multijugador por código de sala llega en la fase 2.
+> Estado: **fase 2 (multijugador)**. Modo de práctica y salas multijugador con código en la Casa de la abuela.
+> Los mapas Supermercado y Juguetería de noche llegan en la fase 3.
 
 ## Cómo jugar
 
@@ -23,7 +23,17 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
 
 - **Práctica** (un jugador): elige mapa y si quieres ser objeto o cazador. Sirve para conocer el mapa
   y los controles. No hay rivales ni bots. Desde la pausa puedes cambiar de equipo.
-- **Multijugador** (2 a 12 jugadores, sin servidor, con código de 5 letras): *en la fase 2*.
+- **Multijugador** (2 a 12 jugadores, sin servidor propio):
+  - **Crear sala** da un código de 5 letras (sin I, O, 0 ni 1) y un botón para copiar un enlace directo
+    (`…#sala=CÓDIGO`). Los demás pulsan **Unirse con código** y lo escriben.
+  - En la sala de espera se ve quién está, se puede chatear, y el anfitrión elige el mapa y la duración
+    de la caza (3, 3:30 o 4 min) y pulsa **Empezar ronda** (hacen falta al menos 2 jugadores).
+  - Cada ronda: 30 s de escondite (los cazadores no ven nada), la caza, radar en el último minuto y la
+    tabla de la ronda. Después se vuelve a la sala con los puntos acumulados. Aproximadamente 1 cazador
+    por cada 2-3 objetos, rotando para que todos lo sean.
+  - Si te eliminan, o entras con la ronda empezada, miras la partida desde otro jugador (clic para cambiar).
+  - Si se va un invitado la partida sigue y puede volver con el mismo código (conserva sus puntos).
+    Si se va el anfitrión, la sala se cierra para todos con un aviso.
 
 ## Reglas (resumen)
 
@@ -50,7 +60,7 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
 | Clic derecho / `G` | Granada de pintura |
 | Rueda / `X` | Cambiar de arma |
 | `L` | Linterna |
-| `Tab` | Tabla de puntos (multijugador) |
+| `Tab` | Tabla de puntos (mantener) |
 | `T` | Chat (multijugador) |
 | `1`…`9` | Frases rápidas (multijugador) |
 | `Esc` | Pausa |
@@ -100,8 +110,15 @@ el nombre, el color y el sombrero.
   y se guarda en el color de cada vértice. La luz ambiente sale de un entorno generado por código.
 - Postprocesado propio y ligero (`js/post.js`): contorno a partir de la profundidad, brillo suave,
   saturación, viñeta y curva de tono. Son 4 pasadas de pantalla completa.
-- Multijugador P2P con [Trystero](https://github.com/dmotz/trystero) (`vendor/trystero.mjs`, relés públicos
-  de Nostr): *fase 2*.
+- Multijugador P2P con [Trystero](https://github.com/dmotz/trystero) (`vendor/trystero.mjs`): los relés
+  públicos de Nostr solo sirven para que los navegadores se encuentren; después hablan directamente por
+  WebRTC. No hay servidor propio.
+  - El **anfitrión manda**: simula la partida a 60 Hz con los controles de todos y envía instantáneas
+    compactas a 20 Hz (posiciones en centímetros, ángulos en milésimas) con los eventos ocurridos.
+  - Los **invitados** envían sus controles a 30 Hz, predicen su propio movimiento con la misma física y lo
+    corrigen al llegar la instantánea; a los demás los dibujan unos 115 ms en el pasado, interpolando.
+  - Las listas que viajan por la red (mensajes, campos de la instantánea, eventos, acciones, objetos)
+    solo crecen por el final, para no romper la compatibilidad.
 
 ## Estructura
 
@@ -124,6 +141,9 @@ js/post.js          postprocesado: contorno, brillo, color y viñeta
 js/models.js        convierte las piezas en geometría (objetos, cazadores, armas, estructura)
 js/textures.js      texturas dibujadas en canvas
 js/audio.js         efectos y silbidos con Web Audio
+js/protocol.js      protocolo de red puro: códigos de sala, instantáneas, controles, chat
+js/online.js        sala multijugador: anfitrión e invitado (sin DOM, se prueba con Node)
+js/net.js           transporte: Trystero (Nostr) o local entre pestañas para pruebas
 js/version.js       versión e historial de cambios
 tests/*.test.mjs    pruebas de la lógica
 tools/              utilidades de desarrollo (no se cargan en el juego)
@@ -141,6 +161,16 @@ Comprobación en un navegador sin cabeza (opcional, necesita Playwright con Chro
 ```bash
 node tools/check-browser.mjs
 ```
+
+Comprobación del multijugador con dos pestañas que se hablan sin internet (transporte local,
+`?red=local`; el segundo argumento es el retraso simulado en ms):
+
+```bash
+node tools/check-online.mjs tools/capturas 60
+```
+
+Para probarlo a mano en un mismo ordenador sin internet, abre dos pestañas con `?red=local` en la
+dirección (por ejemplo <http://localhost:8000/?red=local>), crea la sala en una y únete en la otra.
 
 Capturas del mapa desde cámaras fijas para comparar la calidad gráfica (`baja`, `media` o `alta`):
 

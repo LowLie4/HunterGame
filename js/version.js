@@ -1,8 +1,22 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.1.2';
+export const VERSION = '0.2.0';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.2.0',
+    date: '2026-12-04',
+    title: 'Multijugador con código de sala',
+    items: [
+      'Crear sala: te da un código de 5 letras (y un enlace para copiar). Tus amigos entran con «Unirse con código». De 2 a 12 jugadores, sin servidor propio: los navegadores se conectan entre sí.',
+      'Sala de espera con la lista de jugadores y sus puntos, chat, y el anfitrión elige mapa y duración de la caza (3, 3:30 o 4 minutos).',
+      'Rondas completas: escondite de 30 s con los cazadores a ciegas, caza, radar en el último minuto y tabla de la ronda al acabar. Luego se vuelve a la sala con los puntos acumulados.',
+      'El anfitrión manda: decide impactos, puntos y fin de ronda. Los demás ven a los otros jugadores suavizados y su propio movimiento responde al instante (predicción con corrección).',
+      'Si te eliminan o entras con la ronda empezada, miras la partida desde la cámara de otro jugador (clic para cambiar).',
+      'Chat con T, frases rápidas con las teclas 1 a 9 y tabla de puntos con Tab.',
+      'Si se va un invitado la partida sigue; puede volver a entrar con el mismo código y conserva sus puntos. Si se va el anfitrión, la sala se cierra con un aviso.',
+    ],
+  },
   {
     version: '0.1.2',
     date: '2026-12-04',

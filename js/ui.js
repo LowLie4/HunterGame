@@ -106,7 +106,7 @@ export function buildMaps(container, selected, onPick) {
     b.className = 'map-card' + (id === selected ? ' sel' : '');
     b.disabled = !info.ready;
     b.innerHTML = `<div class="thumb" style="background:${MAP_THUMBS[id]}"></div><b>${info.name}</b><small>${info.ready ? info.desc : 'Próximamente'}</small>`;
-    b.onclick = () => { $$('.map-card').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); onPick(id); };
+    b.onclick = () => { container.querySelectorAll('.map-card').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); onPick(id); };
     container.appendChild(b);
   }
 }

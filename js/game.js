@@ -353,7 +353,7 @@ export function endRound(g, winner) {
   table.sort((a, b) => b.score - a.score);
   g.lastRoundTable = table;
   setPhase(g, PHASE.END, g.rules.endTime);
-  emit(g, { e: EV.ROUND_END, winner });
+  emit(g, { e: EV.ROUND_END, winner, table });
 }
 
 export function accuracy(s) {

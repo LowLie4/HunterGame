@@ -71,8 +71,9 @@ js/post.js        postprocesado propio (contorno, brillo, color)
 js/models.js      convierte piezas de datos en geometría Three.js
 js/textures.js    texturas dibujadas en canvas
 js/audio.js       efectos y música con Web Audio
-js/net.js         transporte Trystero
-js/online.js      protocolo: instantáneas, eventos y sala
+js/net.js         transporte Trystero (y local para pruebas)
+js/online.js      sala: anfitrión e invitado (puro, sin DOM)
+js/protocol.js    protocolo puro: códigos, instantáneas, controles, chat
 js/version.js     versión e historial
 tests/            pruebas de la lógica (node --test)
 tools/            utilidades de desarrollo (no se cargan en el juego)

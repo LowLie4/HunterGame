@@ -46,6 +46,31 @@ export function addPlayer(sim, info) {
   return p;
 }
 
+// Cambia de mapa conservando jugadores y puntos (sala multijugador entre rondas)
+export function changeMap(sim, mapId) {
+  const map = getMap(mapId);
+  sim.map = map;
+  sim.world = createWorld(mapColliders(map));
+  sim.types = [...new Set(map.props.map((p) => p.t))];
+  sim.hidden.clear();
+  sim.pendingShow.clear();
+  sim.grenades.length = 0;
+  sim.game.mapId = map.id;
+  for (const p of sim.game.players.values()) p.body = null;
+}
+
+// Predicción en el invitado: mueve solo a un jugador con un control, igual que el anfitrión.
+// No aplica acciones ni dispara, y los eventos que salgan (doble salto) se descartan.
+export function predictMove(sim, p, cmd) {
+  if (!p || !p.body || !p.alive || !p.connected) return;
+  p.cmd = cmd;
+  const live = [...sim.game.players.values()].filter((q) => q.connected && q.alive && q.body);
+  const keep = sim.events;
+  sim.events = [];
+  movePlayer(sim, p, live);
+  sim.events = keep;
+}
+
 export function removePlayer(sim, id) {
   const p = sim.game.players.get(id);
   if (!p) return;

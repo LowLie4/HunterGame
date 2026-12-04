@@ -76,7 +76,16 @@
         <b id="blind-time">30</b>
       </div>
     </div>
+    <div id="spectate" class="pill hidden"></div>
+    <div id="scores" class="card hidden"></div>
+    <div id="results" class="hidden"><div class="card pop" id="results-box"></div></div>
     <div id="debug" class="hidden"></div>
+  </div>
+
+  <!-- Chat (multijugador): se ve en la sala y en la partida -->
+  <div id="chat" class="hidden">
+    <div id="chat-log"></div>
+    <form id="chat-form" class="hidden" autocomplete="off"><input id="chat-input" maxlength="120" placeholder="Escribe y pulsa Intro…" spellcheck="false"></form>
   </div>
 
   <!-- ====================== PANTALLAS ====================== -->
@@ -97,8 +106,8 @@
         </div>
         <div class="menu-buttons pop d2">
           <button class="btn big green" data-go="practice"><svg><use href="#i-play"/></svg>Práctica</button>
-          <button class="btn big blue" disabled title="Llega en la fase 2"><svg><use href="#i-users"/></svg>Crear sala <em>pronto</em></button>
-          <button class="btn big orange" disabled title="Llega en la fase 2"><svg><use href="#i-door"/></svg>Unirse con código <em>pronto</em></button>
+          <button class="btn big blue" id="btn-create"><svg><use href="#i-users"/></svg>Crear sala</button>
+          <button class="btn big orange" data-go="join"><svg><use href="#i-door"/></svg>Unirse con código</button>
           <div class="row">
             <button class="btn" data-go="controls"><svg><use href="#i-pad"/></svg>Controles</button>
             <button class="btn" data-go="settings"><svg><use href="#i-gear"/></svg>Ajustes</button>
@@ -120,6 +129,68 @@
           <button class="btn big yellow" data-practice="2"><svg><use href="#i-prop"/></svg>Objeto escondido</button>
           <button class="btn big red" data-practice="1"><svg><use href="#i-hunter"/></svg>Cazador</button>
         </div>
+      </div>
+    </section>
+
+    <!-- Unirse con código -->
+    <section id="scr-join" class="screen hidden">
+      <div class="card pop join">
+        <header class="bar-title"><button class="btn icon" data-back><svg><use href="#i-back"/></svg></button><h2>Unirse a una sala</h2></header>
+        <p class="muted">Escribe el código de 5 letras que te ha pasado quien creó la sala.</p>
+        <form id="join-form" autocomplete="off">
+          <input id="inp-code" maxlength="7" placeholder="ABCDE" spellcheck="false" autocapitalize="characters">
+          <button class="btn big orange" id="btn-join"><svg><use href="#i-door"/></svg>Entrar</button>
+        </form>
+        <p id="join-error" class="error"></p>
+      </div>
+    </section>
+
+    <!-- Conectando -->
+    <section id="scr-connect" class="screen hidden dim">
+      <div class="card pop connect">
+        <div class="spinner"></div>
+        <h2 id="connect-text">Conectando…</h2>
+        <p class="muted" id="connect-sub">Buscando a los demás jugadores por internet. Puede tardar unos segundos.</p>
+        <button class="btn" id="btn-cancel">Cancelar</button>
+      </div>
+    </section>
+
+    <!-- Sala -->
+    <section id="scr-room" class="screen hidden">
+      <div class="card wide pop room">
+        <header class="bar-title room-head">
+          <h2>Sala</h2>
+          <div class="room-code"><span id="room-code">-----</span>
+            <button class="btn" id="btn-copy" title="Copiar un enlace para entrar directamente">Copiar enlace</button></div>
+        </header>
+        <p class="muted" id="room-hint">Pasa este código a tus amigos: entran con «Unirse con código».</p>
+        <div class="room-grid">
+          <div>
+            <h3><svg class="ico"><use href="#i-users"/></svg>Jugadores <span id="room-count"></span></h3>
+            <ul id="room-players" class="players"></ul>
+          </div>
+          <div>
+            <h3>Mapa</h3>
+            <div id="room-maps" class="maps"></div>
+            <h3><svg class="ico"><use href="#i-clock"/></svg>Duración de la caza</h3>
+            <div class="seg" id="room-time"><button data-v="180">3:00</button><button data-v="210">3:30</button><button data-v="240">4:00</button></div>
+          </div>
+        </div>
+        <form id="room-chat" autocomplete="off"><input id="room-chat-input" maxlength="120" placeholder="Escribe algo a la sala…" spellcheck="false"><button class="btn"><svg><use href="#i-chat"/></svg>Enviar</button></form>
+        <div class="row room-actions">
+          <button class="btn red" id="btn-leave"><svg><use href="#i-door"/></svg>Salir de la sala</button>
+          <p id="room-wait" class="muted"></p>
+          <button class="btn big green" id="btn-start"><svg><use href="#i-play"/></svg>Empezar ronda</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Avisos (sala cerrada, error de conexión…) -->
+    <section id="scr-notice" class="screen hidden dim">
+      <div class="card pop notice">
+        <h2 id="notice-title">Aviso</h2>
+        <p id="notice-text"></p>
+        <button class="btn big blue" id="btn-notice">Volver al menú</button>
       </div>
     </section>
 
@@ -212,7 +283,7 @@
           <button class="btn" data-go="controls"><svg><use href="#i-pad"/></svg>Controles</button>
           <button class="btn" data-go="settings"><svg><use href="#i-gear"/></svg>Ajustes</button>
         </div>
-        <button class="btn red" id="btn-quit"><svg><use href="#i-door"/></svg>Salir al menú</button>
+        <button class="btn red" id="btn-quit"><svg><use href="#i-door"/></svg><span id="quit-label">Salir al menú</span></button>
       </div>
     </section>
 

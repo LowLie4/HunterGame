@@ -1,4 +1,5 @@
-// Punto de entrada: estados de pantalla, bucle de juego (física a 60 Hz con paso fijo), entrada y HUD.
+// Punto de entrada: estados de pantalla, bucle de juego (física a 60 Hz con paso fijo), entrada, HUD
+// y unión con la sala multijugador (anfitrión o invitado).
 import { Renderer } from './render.js';
 import { Input } from './input.js';
 import { AudioSys } from './audio.js';
@@ -8,9 +9,12 @@ import { PROPS, WHISTLES, moveNoise, propBodySize } from './props.js';
 import { getMap } from './maps.js';
 import { DT, raycastWorld } from './physics.js';
 import { PLAYER_COLORS } from './models.js';
+import * as P from './protocol.js';
+import { HostRoom, GuestRoom, CLOSE_TEXT } from './online.js';
+import { openTransport } from './net.js';
 import * as UI from './ui.js';
 
-const { $, $$ } = UI;
+const { $ } = UI;
 const profile = UI.loadProfile();
 const settings = UI.loadSettings();
 const canvas = $('#game');
@@ -18,7 +22,8 @@ const input = new Input(canvas);
 const audio = new AudioSys();
 
 let renderer = null;
-let session = null;           // { sim, localId, practice, paused }
+// session: { mode: 'practice' | 'host' | 'guest', practice, sim, localId, paused, host?, guest?, code?, lastPhase, specId }
+let session = null;
 const view = { yaw: 0, pitch: 0 };
 let acc = 0, alpha = 0, lastTime = performance.now();
 let aimIdx = -1;
@@ -28,6 +33,13 @@ const prev = new Map();       // posiciones del paso anterior para interpolar
 const noiseTrack = new Map(); // distancia recorrida para el ruido al moverse
 const renderHidden = new Set();
 const fpsMeter = { t: 0, n: 0, fps: 0 };
+let joinToken = null;         // para cancelar una conexión en curso
+let pendingGuest = null;
+let roomRefresh = 0;
+
+const isOnline = () => !!session && session.mode !== 'practice';
+const local = () => session && session.sim.game.players.get(session.localId);
+const colorOf = (p) => PLAYER_COLORS[(p?.color ?? 0) % PLAYER_COLORS.length];
 
 // ---------------------------------------------------------------------------
 // Arranque
@@ -50,13 +62,18 @@ function boot() {
   UI.buildMaps($('#practice-maps'), availableMap(settings.map), (id) => { settings.map = id; UI.saveSettings(settings); });
   UI.bindSettings(settings, (k) => { UI.saveSettings(settings); applySettings(k); });
   bindMenu();
+  bindOnline();
   UI.show('menu');
+  // Enlace directo a una sala: …#sala=ABCDE
+  const m = /sala=([a-z]{5})/i.exec(location.hash);
+  if (m) { $('#inp-code').value = m[1].toUpperCase(); UI.push('join'); }
 
   window.addEventListener('resize', () => renderer.resize());
+  window.addEventListener('pagehide', () => { if (session?.host) session.host.close(); if (session?.guest) session.guest.leave(); });
   input.on(onAction);
   requestAnimationFrame(frame);
   // Gancho para pruebas automáticas en el navegador (herramienta de desarrollo)
-  window.__escondecosas = { get session() { return session; }, renderer, view, startPractice, input, audio, setDebugCam: (c) => { debugCam = c; } };
+  window.__escondecosas = { get session() { return session; }, renderer, view, startPractice, input, audio, setDebugCam: (c) => { debugCam = c; }, createRoom, joinWithCode, leaveOnline, sendChat };
 }
 
 function availableMap(id) {
@@ -76,7 +93,7 @@ function applySettings(k) {
 function bindMenu() {
   document.addEventListener('click', (e) => {
     const go = e.target.closest('[data-go]');
-    if (go) { e.preventDefault(); audio.init(); audio.play('clic'); UI.push(go.dataset.go); return; }
+    if (go) { e.preventDefault(); audio.init(); audio.play('clic'); UI.push(go.dataset.go); if (go.dataset.go === 'join') setTimeout(() => $('#inp-code').focus(), 50); return; }
     if (e.target.closest('[data-back]')) { audio.play('clic'); UI.back(); return; }
     const pr = e.target.closest('[data-practice]');
     if (pr) { audio.init(); audio.play('clic'); startPractice(+pr.dataset.practice); }
@@ -84,14 +101,14 @@ function bindMenu() {
   document.addEventListener('mouseover', (e) => { if (e.target.closest('.btn:not(:disabled)')) audio.play('hover'); });
   $('#btn-resume').onclick = () => { audio.play('clic'); resume(); };
   $('#btn-switch').onclick = () => {
-    if (!session) return;
+    if (!session || !session.practice) return;
     const me = local();
     S.startPractice(session.sim, session.localId, me.team === TEAM.HUNTER ? TEAM.PROP : TEAM.HUNTER);
     view.pitch = 0;
     resume();
   };
   $('#btn-quit').onclick = () => { audio.play('clic'); quit(); };
-  canvas.addEventListener('click', () => { if (session && !input.locked) { audio.init(); input.lock(); } });
+  canvas.addEventListener('click', () => { if (session && !input.locked && input.enabled) { audio.init(); input.lock(); } });
 }
 
 // ---------------------------------------------------------------------------
@@ -99,17 +116,12 @@ function bindMenu() {
 // ---------------------------------------------------------------------------
 function startPractice(team) {
   const map = getMap(availableMap(settings.map));
-  if (renderer.map !== map) renderer.loadMap(map);
-  for (const idx of renderHidden) renderer.setPropHidden(idx, false);
-  renderHidden.clear();
-  renderer.clearSplats();
   const sim = S.createSim({ mapId: map.id, practice: true, seed: (Math.random() * 1e9) | 0 });
   S.addPlayer(sim, { id: profile.id, name: profile.name, color: profile.color, hat: profile.hat });
   S.startPractice(sim, profile.id, team);
   sim.events.length = 0;
-  session = { sim, localId: profile.id, practice: true, paused: false };
-  renderer.world = sim.world;
-  prev.clear();
+  session = { mode: 'practice', practice: true, sim, localId: profile.id, paused: false, lastPhase: sim.game.phase };
+  useMap(sim);
   view.yaw = 0; view.pitch = 0;
   acc = 0;
   UI.show(null);
@@ -120,12 +132,32 @@ function startPractice(team) {
   UI.toast(team === TEAM.HUNTER ? '¡A cazar! Ojo: disparar a objetos te quita vida' : '¡Escóndete! Apunta a un objeto y pulsa E', team === TEAM.HUNTER ? 'red' : '');
 }
 
+// Prepara el dibujo para el mapa de una simulación (y limpia restos de la anterior)
+function useMap(sim) {
+  if (renderer.map !== sim.map) renderer.loadMap(sim.map);
+  for (const idx of renderHidden) renderer.setPropHidden(idx, false);
+  renderHidden.clear();
+  renderer.clearSplats();
+  renderer.world = sim.world;
+  prev.clear();
+  noiseTrack.clear();
+}
+
+// ¿Está el jugador dentro de la partida (no en la sala ni en la tabla final)?
+function inGame() {
+  if (!session) return false;
+  if (session.practice) return true;
+  return P.phaseIsPlaying(session.sim.game.phase);
+}
+
 function pause() {
   if (!session || session.paused) return;
   session.paused = true;
   input.enabled = false;
+  closeChat();
   UI.show('pause');
   $('#btn-switch').classList.toggle('hidden', !session.practice);
+  $('#quit-label').textContent = session.mode === 'host' ? 'Cerrar la sala' : session.mode === 'guest' ? 'Salir de la sala' : 'Salir al menú';
 }
 
 function resume() {
@@ -134,33 +166,320 @@ function resume() {
   input.lock();
   // Si el navegador no deja capturar el ratón, se sigue igualmente
   session.paused = false;
-  input.enabled = true;
+  input.enabled = inGame();
 }
 
 function quit() {
+  if (isOnline()) { leaveOnline(); return; }
   session = null;
-  input.enabled = false;
-  input.unlock();
-  $('#hud').classList.add('hidden');
-  renderer.syncPlayers([], 0, null);
-  renderer.showViewModel(false);
-  renderer.setOutline(-1);
+  cleanupGame();
   UI.show('menu');
 }
 
-const local = () => session && session.sim.game.players.get(session.localId);
+function cleanupGame() {
+  input.enabled = false;
+  input.unlock();
+  closeChat();
+  $('#hud').classList.add('hidden');
+  $('#results').classList.add('hidden');
+  $('#scores').classList.add('hidden');
+  renderer.syncPlayers([], 0, null);
+  renderer.showViewModel(false);
+  renderer.setOutline(-1);
+}
+
+// ---------------------------------------------------------------------------
+// Multijugador: crear sala, unirse, sala de espera
+// ---------------------------------------------------------------------------
+function bindOnline() {
+  $('#btn-create').onclick = () => { audio.init(); audio.play('clic'); createRoom(); };
+  $('#join-form').onsubmit = (e) => {
+    e.preventDefault();
+    audio.init();
+    const code = P.normalizeCode($('#inp-code').value);
+    if (!code) { $('#join-error').textContent = 'El código tiene 5 letras (sin I ni O).'; audio.play('nocabe'); return; }
+    $('#join-error').textContent = '';
+    audio.play('clic');
+    joinWithCode(code);
+  };
+  $('#inp-code').addEventListener('input', () => { $('#join-error').textContent = ''; });
+  $('#btn-cancel').onclick = () => {
+    audio.play('clic');
+    joinToken = null;
+    if (pendingGuest) { pendingGuest.leave(); pendingGuest = null; }
+    UI.show('menu');
+  };
+  $('#btn-notice').onclick = () => { audio.play('clic'); UI.show('menu'); };
+  $('#btn-leave').onclick = () => { audio.play('clic'); leaveOnline(); };
+  $('#btn-start').onclick = () => {
+    if (session?.mode !== 'host') return;
+    if (session.host.startRound()) { audio.play('clic'); input.lock(); }
+  };
+  $('#btn-copy').onclick = () => {
+    if (!session?.code) return;
+    const url = location.origin + location.pathname + location.search + '#sala=' + session.code;
+    const done = (ok) => { $('#btn-copy').textContent = ok ? '¡Copiado!' : session.code; setTimeout(() => { $('#btn-copy').textContent = 'Copiar enlace'; }, 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => done(true), () => done(false));
+    else done(false);
+  };
+  $('#room-time').onclick = (e) => {
+    const v = +e.target.dataset.v;
+    if (!v || session?.mode !== 'host') return;
+    session.host.setHuntTime(v);
+    settings.huntTime = v;
+    UI.saveSettings(settings);
+    audio.play('clic');
+    refreshRoom(true);
+  };
+  $('#room-chat').onsubmit = (e) => {
+    e.preventDefault();
+    const inp = $('#room-chat-input');
+    if (inp.value.trim()) sendChat(inp.value, -1);
+    inp.value = '';
+  };
+  $('#chat-form').onsubmit = (e) => {
+    e.preventDefault();
+    const inp = $('#chat-input');
+    if (inp.value.trim()) sendChat(inp.value, -1);
+    closeChat();
+  };
+  $('#chat-input').addEventListener('keydown', (e) => { if (e.code === 'Escape') { e.preventDefault(); closeChat(); } });
+  $('#chat-input').addEventListener('blur', () => closeChat());
+}
+
+function showConnect(text, sub) {
+  $('#connect-text').textContent = text;
+  $('#connect-sub').textContent = sub || 'Buscando a los demás jugadores por internet. Puede tardar unos segundos.';
+  UI.show('connect');
+}
+
+function notice(title, text) {
+  $('#notice-title').textContent = title;
+  $('#notice-text').textContent = text;
+  UI.show('notice');
+}
+
+async function createRoom() {
+  if (session) return;
+  const code = P.makeRoomCode();
+  const token = joinToken = {};
+  showConnect('Creando la sala…', 'Preparando la conexión entre jugadores.');
+  let t;
+  try { t = await openTransport(code); } catch (err) {
+    console.error(err);
+    notice('No se ha podido crear la sala', 'Tu navegador no ha podido abrir la conexión multijugador. Prueba a recargar la página.');
+    return;
+  }
+  if (joinToken !== token) { t.leave(); return; }
+  joinToken = null;
+  const huntTime = [180, 210, 240].includes(settings.huntTime) ? settings.huntTime : 210;
+  const host = new HostRoom({ transport: t, code, profile, mapId: availableMap(settings.map), huntTime });
+  host.onChat = chatMessage;
+  beginOnline({ mode: 'host', host, sim: host.sim, localId: profile.id, code });
+}
+
+async function joinWithCode(code) {
+  if (session) return;
+  const token = joinToken = {};
+  showConnect(`Buscando la sala ${code}…`);
+  let t;
+  try { t = await openTransport(code); } catch (err) {
+    console.error(err);
+    notice('No se ha podido entrar', 'Tu navegador no ha podido abrir la conexión multijugador. Prueba a recargar la página.');
+    return;
+  }
+  if (joinToken !== token) { t.leave(); return; }
+  const guest = pendingGuest = new GuestRoom({ transport: t, code, profile });
+  try {
+    await guest.connect(25000);
+  } catch (err) {
+    guest.leave();
+    if (joinToken !== token) return;
+    joinToken = null; pendingGuest = null;
+    const msg = err.message === 'timeout'
+      ? `No se encuentra la sala ${code}. Comprueba el código y que quien la creó siga dentro.`
+      : P.REJECT_REASONS[err.message] || 'No se ha podido entrar en la sala.';
+    notice('No se ha podido entrar', msg);
+    return;
+  }
+  if (joinToken !== token) { guest.leave(); return; }
+  joinToken = null; pendingGuest = null;
+  guest.onChat = chatMessage;
+  guest.onRoster = () => refreshRoom(false);
+  guest.onRoom = (room, changed) => { if (changed) useMap(guest.sim); refreshRoom(true); };
+  guest.onClose = (reason) => {
+    session = null;
+    cleanupGame();
+    $('#chat').classList.add('hidden');
+    notice('Sala cerrada', CLOSE_TEXT[reason] || 'La sala se ha cerrado.');
+    audio.play('derrota');
+  };
+  beginOnline({ mode: 'guest', guest, sim: guest.sim, localId: guest.localId, code });
+}
+
+function beginOnline(s) {
+  session = { ...s, practice: false, paused: false, lastPhase: -1, specId: null };
+  useMap(s.sim);
+  $('#chat-log').innerHTML = '';
+  $('#chat').classList.remove('hidden');
+  $('#room-chat-input').value = '';
+  acc = 0;
+  audio.play('mensaje');
+}
+
+function leaveOnline() {
+  if (!session) return;
+  if (session.host) session.host.close();
+  if (session.guest) session.guest.leave();
+  session = null;
+  cleanupGame();
+  $('#chat').classList.add('hidden');
+  UI.show('menu');
+}
+
+// Cambios de fase de la sala: sala de espera ↔ partida ↔ tabla de la ronda
+function syncPhase() {
+  const ph = session.sim.game.phase;
+  if (ph === session.lastPhase) return;
+  const old = session.lastPhase;
+  session.lastPhase = ph;
+  const me = local();
+  if (ph === PHASE.LOBBY) {
+    session.paused = false;
+    cleanupGame();
+    $('#chat').classList.add('lobby');
+    UI.show('room');
+    refreshRoom(true);
+    return;
+  }
+  $('#chat').classList.remove('lobby');
+  if (P.phaseIsPlaying(ph) && !P.phaseIsPlaying(old)) {
+    // Empieza una ronda (o se entra con ella ya empezada)
+    if (!session.paused) UI.show(null);
+    $('#hud').classList.remove('hidden');
+    $('#results').classList.add('hidden');
+    input.enabled = !session.paused;
+    input.lock();
+    renderer.clearSplats();
+    view.yaw = 0; view.pitch = 0;
+    prev.clear();
+    session.specId = null;
+    if (old !== -1 || ph === PHASE.HIDE) audio.play('empieza');
+    if (!me || me.team === TEAM.NONE) UI.toast('Estás mirando: juegas en la siguiente ronda', 'blue');
+    else if (me.team === TEAM.HUNTER) UI.toast('Eres CAZADOR: espera con los ojos cerrados', 'red');
+    else UI.toast('Eres un OBJETO: ¡escóndete! (E para transformarte)');
+    if (!input.locked) setTimeout(() => { if (session && !input.locked && inGame()) UI.toast('Haz clic en la pantalla para mirar con el ratón', 'blue'); }, 1500);
+  }
+  if (ph === PHASE.END) {
+    input.enabled = false;
+    closeChat();
+    if (!session.paused) UI.show(null);
+    $('#hud').classList.remove('hidden');
+    showResults();
+    const w = session.sim.game.winner;
+    audio.play(me && me.team !== TEAM.NONE && me.team === w ? 'victoria' : 'derrota');
+  }
+}
+
+function refreshRoom(full) {
+  if (!isOnline()) return;
+  const sim = session.sim, g = sim.game;
+  const isHost = session.mode === 'host';
+  UI.setText('#room-code', session.code);
+  const hostId = isHost ? session.localId : [...g.players.values()].find((p) => p.isHost)?.id;
+  const list = [...g.players.values()].filter((p) => p.connected).sort((a, b) => a.joinOrder - b.joinOrder);
+  UI.setText('#room-count', `${list.length}/${P.MAX_PLAYERS}`);
+  UI.setHTML('#room-players', list.map((p) =>
+    `<li class="${p.id === session.localId ? 'me' : ''}"><span class="dot" style="background:${colorOf(p)}"></span>` +
+    `<span class="name">${UI.esc(p.name)}${p.id === session.localId ? ' (tú)' : ''}</span>` +
+    `${p.id === hostId ? '<svg title="Anfitrión"><use href="#i-crown"/></svg>' : ''}<span class="pts">${p.total} pts</span></li>`).join(''));
+  if (full) {
+    UI.buildMaps($('#room-maps'), sim.map.id, (id) => {
+      if (session?.mode !== 'host') return;
+      if (session.host.setMap(id)) {
+        settings.map = id; UI.saveSettings(settings);
+        useMap(session.sim);
+        audio.play('clic');
+      }
+      refreshRoom(true);
+    });
+  }
+  $('#room-maps').classList.toggle('locked', !isHost);
+  if (!isHost) for (const b of document.querySelectorAll('#room-maps .map-card')) b.disabled = true;
+  const huntTime = isHost ? g.rules.huntTime : session.guest.room?.huntTime;
+  for (const b of document.querySelectorAll('#room-time button')) b.classList.toggle('sel', +b.dataset.v === huntTime);
+  $('#room-time').classList.toggle('locked', !isHost);
+  $('#btn-start').classList.toggle('hidden', !isHost);
+  if (isHost) $('#btn-start').disabled = !session.host.canStart();
+  const hostName = g.players.get(hostId)?.name ?? 'el anfitrión';
+  UI.setText('#room-wait', isHost ? (list.length < 2 ? 'Hacen falta al menos 2 jugadores' : g.round ? `Ronda ${g.round} terminada` : '¡Todo listo!')
+    : `Esperando a que ${hostName} empiece la ronda…`);
+  UI.setText('#room-hint', isHost ? 'Pasa este código a tus amigos: entran con «Unirse con código» (o con el enlace).'
+    : `Estás en la sala de ${hostName}. Solo el anfitrión elige mapa y duración.`);
+}
+
+// ---------------------------------------------------------------------------
+// Chat y frases rápidas
+// ---------------------------------------------------------------------------
+function sendChat(text, phrase) {
+  if (!isOnline()) return;
+  if (session.host) session.host.chat(text, phrase);
+  else session.guest.chat(text, phrase);
+}
+
+function chatMessage(id, text, phrase) {
+  if (!session) return;
+  const p = session.sim.game.players.get(id);
+  const d = document.createElement('div');
+  const body = phrase >= 0 ? `<span class="phrase">${UI.esc(P.PHRASES[phrase] ?? '')}</span>` : UI.esc(text);
+  d.innerHTML = `<b style="color:${colorOf(p)}">${UI.esc(p?.name ?? '?')}:</b>${body}`;
+  const log = $('#chat-log');
+  log.appendChild(d);
+  while (log.children.length > 8) log.firstChild.remove();
+  setTimeout(() => d.classList.add('old'), 10000);
+  if (id !== session.localId) audio.play('mensaje');
+}
+
+function openChat() {
+  if (!isOnline() || input.typing) return;
+  input.typing = true;
+  input.keys.clear();
+  input.mouse.left = input.mouse.right = false;
+  $('#chat').classList.add('open');
+  $('#chat-form').classList.remove('hidden');
+  const inp = $('#chat-input');
+  inp.value = '';
+  setTimeout(() => inp.focus(), 0);
+}
+
+function closeChat() {
+  if (!input.typing) return;
+  input.typing = false;
+  $('#chat').classList.remove('open');
+  $('#chat-form').classList.add('hidden');
+  $('#chat-input').blur();
+  canvas.focus();
+}
 
 // ---------------------------------------------------------------------------
 // Entrada: acciones de un toque
 // ---------------------------------------------------------------------------
 const pendingActs = [];
 function onAction(a) {
-  if (a === 'unlocked') { if (session && !session.paused) pause(); return; }
-  if (a === 'locked') { if (session && session.paused) { UI.show(null); session.paused = false; input.enabled = true; } return; }
-  if (a === 'pause' || a === 'escape') { if (session && !session.paused) { input.unlock(); pause(); } return; }
+  if (a === 'unlocked') { closeChat(); if (session && !session.paused && inGame()) pause(); return; }
+  if (a === 'locked') { if (session && session.paused) { UI.show(null); session.paused = false; input.enabled = inGame(); } return; }
+  if (a === 'pause' || a === 'escape') { if (session && !session.paused && inGame()) { input.unlock(); pause(); } return; }
+  if (a === 'scores') { if (session && !session.paused) showScores(true); return; }
+  if (a === 'scoresUp') { showScores(false); return; }
   if (!session || session.paused || !input.enabled) return;
+  if (a === 'chat') { openChat(); return; }
+  if (a.startsWith('phrase')) { sendChat('', +a.slice(6) - 1); return; }
   const me = local();
   if (!me) return;
+  if (spectating(me)) {
+    if (a === 'primary' || a === 'use') { session.specId = nextSpectate(1); audio.play('clic'); }
+    return;
+  }
   switch (a) {
     case 'primary': if (me.team === TEAM.PROP) pendingActs.push({ a: S.ACT.USE, target: aimIdx }); break;
     case 'use': pendingActs.push({ a: S.ACT.USE, target: aimIdx }); break;
@@ -185,16 +504,28 @@ function frame(now) {
   fpsMeter.t += dt; fpsMeter.n++;
   if (fpsMeter.t >= 0.5) { fpsMeter.fps = Math.round(fpsMeter.n / fpsMeter.t); fpsMeter.t = 0; fpsMeter.n = 0; }
 
-  if (session && !session.paused) {
+  if (session) {
     const look = input.look(dt);
-    view.yaw += look.yaw;
-    view.pitch = Math.max(-1.45, Math.min(1.45, view.pitch + look.pitch));
-    acc += dt;
-    let n = 0;
-    while (acc >= DT && n < 6) { tick(); acc -= DT; n++; }
-    if (n >= 6) acc = 0;
-    alpha = acc / DT;
-  } else if (!session) {
+    if (!session.paused) {
+      view.yaw += look.yaw;
+      view.pitch = Math.max(-1.45, Math.min(1.45, view.pitch + look.pitch));
+    }
+    if (session.guest) session.guest.frame(dt);
+    // La práctica se para en pausa; en línea la partida sigue (el anfitrión simula para todos)
+    if (session && !(session.practice && session.paused)) {
+      acc += dt;
+      let n = 0;
+      while (session && acc >= DT && n < 6) { tick(); acc -= DT; n++; }
+      if (n >= 6) acc = 0;
+      alpha = acc / DT;
+    }
+    if (session?.guest) handleEvents(session.guest.takeEvents());
+    if (isOnline()) {
+      syncPhase();
+      roomRefresh -= dt;
+      if (roomRefresh <= 0 && session.sim.game.phase === PHASE.LOBBY) { roomRefresh = 0.5; refreshRoom(false); }
+    }
+  } else {
     input.look(dt);
   }
   draw(dt);
@@ -202,14 +533,30 @@ function frame(now) {
 
 function tick() {
   const sim = session.sim;
+  const active = !session.paused && input.enabled && !input.typing;
+  let cmd;
+  if (active) {
+    const mv = input.move();
+    let btn = 0;
+    if (input.held('jump')) btn |= S.BTN.JUMP;
+    if (input.held('fire')) btn |= S.BTN.FIRE;
+    cmd = { mx: mv.mx, mz: mv.mz, yaw: view.yaw, pitch: view.pitch, btn, acts: pendingActs.splice(0) };
+  } else {
+    pendingActs.length = 0;
+    cmd = { mx: 0, mz: 0, yaw: view.yaw, pitch: view.pitch, btn: 0, acts: [] };
+  }
+  if (session.guest) {
+    const me = local();
+    if (me && me.body) prev.set(me.id, { x: me.body.x, y: me.body.y, z: me.body.z });
+    session.guest.tick(cmd);
+    return;
+  }
   for (const p of sim.game.players.values()) if (p.body) prev.set(p.id, { x: p.body.x, y: p.body.y, z: p.body.z });
-  const mv = input.move();
-  let btn = 0;
-  if (input.held('jump')) btn |= S.BTN.JUMP;
-  if (input.held('fire')) btn |= S.BTN.FIRE;
-  const cmd = { mx: mv.mx, mz: mv.mz, yaw: view.yaw, pitch: view.pitch, btn, acts: pendingActs.splice(0) };
-  S.step(sim, new Map([[session.localId, cmd]]));
-  handleEvents(sim.events.splice(0));
+  if (session.host) handleEvents(session.host.tick(cmd));
+  else {
+    S.step(sim, new Map([[session.localId, cmd]]));
+    handleEvents(sim.events.splice(0));
+  }
 }
 
 // Posición interpolada entre el paso anterior y el actual
@@ -219,41 +566,96 @@ function lerpPos(p) {
   return { x: a.x + (b.x - a.x) * alpha, y: a.y + (b.y - a.y) * alpha, z: a.z + (b.z - a.z) * alpha };
 }
 
+// Dónde dibujar a un jugador: en el invitado, a los demás se les interpola en el pasado
+function renderPos(p) {
+  if (session.guest) {
+    if (p.id !== session.localId) {
+      const s = session.guest.sample(p.id);
+      if (s) return s;
+    } else {
+      const pos = lerpPos(p), c = session.guest.corr;
+      pos.x += c.x; pos.y += c.y; pos.z += c.z;
+      return pos;
+    }
+  }
+  return lerpPos(p);
+}
+
+const spectating = (me) => isOnline() && (!me || !me.alive || !me.body || me.team === TEAM.NONE);
+
+function spectateList() {
+  return [...session.sim.game.players.values()].filter((p) => p.connected && p.alive && p.body && p.team !== TEAM.NONE && p.id !== session.localId);
+}
+
+function nextSpectate(step) {
+  const list = spectateList();
+  if (!list.length) return null;
+  const i = list.findIndex((p) => p.id === session.specId);
+  return list[(i + step + list.length) % list.length].id;
+}
+
+function orbitCamera(dt) {
+  menuAngle += dt * 0.06;
+  const m = renderer.map;
+  const cx = (m.bounds.min[0] + m.bounds.max[0]) / 2, cz = (m.bounds.min[2] + m.bounds.max[2]) / 2;
+  const R = 30;
+  renderer.camera.position.set(cx + Math.cos(menuAngle) * R, 15, cz + Math.sin(menuAngle) * R);
+  renderer.camera.lookAt(cx, 3, cz);
+}
+
 function draw(dt) {
   if (!renderer) return;
-  if (!session) {
+  if (!session || (isOnline() && session.sim.game.phase === PHASE.LOBBY)) {
     // Cámara fija para capturas automáticas (herramienta de desarrollo)
-    if (debugCam) {
+    if (debugCam && !session) {
       renderer.camera.position.set(...debugCam.pos);
       renderer.camera.lookAt(...debugCam.look);
       renderer.render(dt, debugCam.focusY ?? 0);
       return;
     }
-    // Fondo del menú: la cámara da vueltas alrededor del mapa
-    menuAngle += dt * 0.06;
-    const m = renderer.map;
-    const cx = (m.bounds.min[0] + m.bounds.max[0]) / 2, cz = (m.bounds.min[2] + m.bounds.max[2]) / 2;
-    const R = 30;
-    renderer.camera.position.set(cx + Math.cos(menuAngle) * R, 15, cz + Math.sin(menuAngle) * R);
-    renderer.camera.lookAt(cx, 3, cz);
+    // Fondo del menú y de la sala: la cámara da vueltas alrededor del mapa
+    if (session) renderer.syncPlayers([], 0, null);
+    orbitCamera(dt);
     renderer.render(dt, 0);
     return;
   }
   const sim = session.sim;
   const me = local();
   const states = [];
+  const positions = new Map();
   for (const p of sim.game.players.values()) {
-    if (!p.body) continue;
-    const pos = lerpPos(p);
-    states.push({ id: p.id, team: p.team, alive: p.alive, ...pos, yaw: p.id === session.localId ? view.yaw : p.yaw, bodyYaw: p.bodyYaw, ptype: p.ptype, tint: p.tint, color: p.color, hat: p.hat, speed: Math.hypot(p.body.vx, p.body.vz) });
+    if (!p.body || !p.connected) continue;
+    const pos = renderPos(p);
+    positions.set(p.id, pos);
+    const isMe = p.id === session.localId;
+    states.push({
+      id: p.id, team: p.team, alive: p.alive, x: pos.x, y: pos.y, z: pos.z,
+      yaw: isMe ? view.yaw : (pos.yaw ?? p.yaw), bodyYaw: isMe ? p.bodyYaw : (pos.bodyYaw ?? p.bodyYaw),
+      ptype: p.ptype, tint: p.tint, color: p.color, hat: p.hat,
+      speed: pos.speed ?? Math.hypot(p.body.vx, p.body.vz),
+    });
     movementNoise(p, pos);
   }
-  renderer.syncPlayers(states, me ? me.team : 0, me && me.team === TEAM.HUNTER ? me.id : null);
+  const spec = spectating(me);
+  renderer.syncPlayers(states, me ? me.team : 0, me && me.team === TEAM.HUNTER && !spec ? me.id : null);
 
   aimIdx = -1;
   let focusY = 0;
-  if (me && me.body) {
-    const pos = lerpPos(me);
+  let specName = '';
+  if (spec) {
+    renderer.showViewModel(false);
+    renderer.setOutline(-1);
+    if (!spectateList().some((p) => p.id === session.specId)) session.specId = nextSpectate(0);
+    const t = session.specId && sim.game.players.get(session.specId);
+    const pos = t && positions.get(t.id);
+    if (pos) {
+      const h = t.team === TEAM.PROP ? propBodySize(t.ptype)[1] : 1.6;
+      renderer.setThirdPerson(pos.x, pos.y + h * 0.8 + 0.3, pos.z, view.yaw, view.pitch, 3.5 + h, sim.world);
+      focusY = pos.y + 0.5;
+      specName = t.name;
+    } else orbitCamera(dt);
+  } else if (me && me.body) {
+    const pos = positions.get(me.id) || lerpPos(me);
     focusY = pos.y + 0.5;
     if (me.team === TEAM.HUNTER) {
       renderer.setFirstPerson(pos.x, pos.y + S.EYE, pos.z, view.yaw, view.pitch);
@@ -268,12 +670,11 @@ function draw(dt) {
       aimIdx = findAim(sim, me);
       renderer.setOutline(aimIdx);
     }
-    const cam = renderer.camera;
-    const f = S.aimDir(view.yaw, view.pitch);
-    audio.setListener([cam.position.x, cam.position.y, cam.position.z], f);
   }
+  const cam = renderer.camera;
+  audio.setListener([cam.position.x, cam.position.y, cam.position.z], S.aimDir(view.yaw, view.pitch));
   renderer.render(dt, focusY);
-  updateHud(sim, me);
+  updateHud(sim, me, spec, specName);
 }
 
 // Objeto del mapa al que apunta el escondido (rayo desde la cámara)
@@ -291,8 +692,10 @@ function movementNoise(p, pos) {
   if (!p.alive || !p.body || !p.body.onGround) return;
   const last = noiseTrack.get(p.id);
   if (!last) { noiseTrack.set(p.id, { x: pos.x, z: pos.z, d: 0 }); return; }
-  last.d += Math.hypot(pos.x - last.x, pos.z - last.z);
+  const step = Math.hypot(pos.x - last.x, pos.z - last.z);
   last.x = pos.x; last.z = pos.z;
+  if (step > 2) return;   // reaparición: no cuenta
+  last.d += step;
   const isMe = p.id === session.localId;
   if (p.team === TEAM.PROP) {
     const k = moveNoise(p.ptype);
@@ -312,15 +715,16 @@ function playerPos(sim, id) {
 }
 
 function handleEvents(evs) {
+  if (!session || !evs.length) return;
   const sim = session.sim, me = local();
   const myId = session.localId;
+  const nameOf = (id) => UI.esc(sim.game.players.get(id)?.name ?? '?');
   for (const e of evs) {
     switch (e.e) {
       case EV.SHOT: {
         const shooter = sim.game.players.get(e.id);
-        const color = PLAYER_COLORS[(shooter?.color ?? 0) % PLAYER_COLORS.length];
         const mine = e.id === myId;
-        renderer.shotEffect(e.o, e.to, e.w, e.k, e.n, color, mine);
+        renderer.shotEffect(e.o, e.to, e.w, e.k, e.n, colorOf(shooter), mine);
         audio.play(e.w === 1 ? 'pintura' : 'agua', { pos: mine ? null : e.o, vol: mine ? 0.7 : 1 });
         if (e.k > 0) setTimeout(() => audio.play('splat', { pos: e.to, vol: 0.6 }), 60);
         if (mine && e.k === 3) { UI.hitMarker(); audio.play('acierto'); }
@@ -335,20 +739,17 @@ function handleEvents(evs) {
         if (e.id === myId) { UI.flashDamage(); audio.play('fallo'); }
         break;
       case EV.KILL: {
-        const v = sim.game.players.get(e.id), by = sim.game.players.get(e.by);
-        UI.feed(`<b>${UI.esc(by?.name ?? '?')}</b> ha encontrado a <b>${UI.esc(v?.name ?? '?')}</b>`);
+        UI.feed(`<b>${nameOf(e.by)}</b> ha encontrado a <b>${nameOf(e.id)}</b>`);
         const pos = playerPos(sim, e.id);
         if (pos) { renderer.burst(pos, '#ffd23f', 24, 5, 0.06); audio.play('eliminado', { pos }); }
-        if (e.id === myId) UI.toast('¡Te han encontrado!', 'red');
+        if (e.id === myId) UI.toast(session.practice ? '¡Te han encontrado!' : '¡Te han encontrado! Ahora miras a los demás', 'red');
         break;
       }
-      case EV.HUNTER_DOWN: {
-        const h = sim.game.players.get(e.id);
-        UI.feed(`<b>${UI.esc(h?.name ?? '?')}</b> se ha quedado sin pintura (disparó a muebles)`);
+      case EV.HUNTER_DOWN:
+        UI.feed(`<b>${nameOf(e.id)}</b> se ha quedado sin pintura (disparó a muebles)`);
         audio.play('cazador_fuera', { pos: e.id === myId ? null : playerPos(sim, e.id) });
         if (e.id === myId) UI.toast(session.practice ? 'Sin vida… vuelves en 3 s' : 'Sin vida: eliminado esta ronda', 'red');
         break;
-      }
       case EV.WHISTLE: {
         const mine = e.id === myId;
         const pos = e.pos || playerPos(sim, e.id);
@@ -371,7 +772,7 @@ function handleEvents(evs) {
       case EV.BOOM: {
         const h = sim.game.players.get(e.id);
         renderer.grenadeRemoveNear(e.pos);
-        renderer.boomEffect(e.pos, PLAYER_COLORS[(h?.color ?? 0) % PLAYER_COLORS.length]);
+        renderer.boomEffect(e.pos, colorOf(h));
         audio.play('boom', { pos: e.pos, ref: 5 });
         break;
       }
@@ -389,6 +790,12 @@ function handleEvents(evs) {
       case EV.PHASE:
         if (e.phase === PHASE.HUNT && !session.practice) { audio.play('empieza'); UI.toast('¡Empieza la caza!', 'red'); }
         break;
+      case EV.JOIN:
+        if (!session.practice && e.id !== myId) { UI.feed(`<b>${nameOf(e.id)}</b> ${e.back ? 'ha vuelto a' : 'ha entrado en'} la sala`); audio.play('mensaje'); }
+        break;
+      case EV.LEAVE:
+        if (!session.practice) UI.feed(`<b>${nameOf(e.id)}</b> se ha ido de la sala`);
+        break;
     }
   }
 }
@@ -397,21 +804,69 @@ function handleEvents(evs) {
 // HUD
 // ---------------------------------------------------------------------------
 const ICON = (id) => `<svg><use href="#i-${id}"/></svg>`;
+const teamIcon = (t) => (t === TEAM.HUNTER ? `<span class="hunter">${ICON('hunter')}</span>` : t === TEAM.PROP ? `<span class="prop">${ICON('prop')}</span>` : '');
+let scoresOpen = false, scoresTimer = 0;
 
-function updateHud(sim, me) {
+function showScores(on) {
+  scoresOpen = on && !!session;
+  UI.toggle('#scores', 'hidden', !scoresOpen);
+  if (scoresOpen) { scoresTimer = 0; renderScores(); }
+}
+
+function renderScores() {
+  const g = session.sim.game;
+  const list = [...g.players.values()].filter((p) => p.connected);
+  const round = (p) => (session.guest ? p.netScore ?? 0 : p.stats.score);
+  const found = (p) => (session.guest ? p.netFound ?? 0 : p.stats.found);
+  list.sort((a, b) => (b.total + round(b)) - (a.total + round(a)));
+  const playing = P.phaseIsPlaying(g.phase);
+  UI.setHTML('#scores', `<h2>Puntos${session.practice ? '' : ` · Ronda ${g.round || 1}`}</h2><table class="table">
+    <tr><th>Jugador</th><th class="n">Encontrados</th><th class="n">Esta ronda</th><th class="n">Total</th></tr>` +
+    list.map((p) => `<tr class="${p.id === session.localId ? 'me' : ''}${playing && !p.alive ? ' out' : ''}"><td>${playing ? teamIcon(p.team) : ''} ${UI.esc(p.name)}</td>` +
+      `<td class="n">${found(p)}</td><td class="n">${round(p)}</td><td class="n">${p.total + (g.phase === PHASE.END ? 0 : round(p))}</td></tr>`).join('') + '</table>');
+}
+
+function showResults() {
+  const g = session.sim.game;
+  const w = g.winner;
+  const title = w === TEAM.HUNTER ? '<h2 class="win-hunter">¡Ganan los cazadores!</h2>' : w === TEAM.PROP ? '<h2 class="win-prop">¡Ganan los objetos!</h2>' : '<h2>Ronda terminada</h2>';
+  const rows = (g.lastRoundTable || []).map((r) =>
+    `<tr class="${r.id === session.localId ? 'me' : ''}"><td>${teamIcon(r.team)} ${UI.esc(r.name)}</td>` +
+    `<td class="n">${r.team === TEAM.HUNTER ? r.found : r.alive ? '¡Sí!' : 'No'}</td>` +
+    `<td class="n">${r.team === TEAM.HUNTER ? r.accuracy + ' %' : r.survived + ' s'}</td>` +
+    `<td class="n">${r.team === TEAM.PROP ? r.whistles : '—'}</td><td class="n">+${r.score}</td><td class="n">${r.total}</td></tr>`).join('');
+  if (!rows) {
+    UI.setHTML('#results-box', `${title}<p>Has entrado al final de la ronda: jugarás en la siguiente.</p><p id="results-next"></p>`);
+    $('#results').classList.remove('hidden');
+    return;
+  }
+  UI.setHTML('#results-box', `${title}<table class="table"><tr><th>Jugador</th><th class="n">Encontrados / vivo</th><th class="n">Puntería / tiempo</th>` +
+    `<th class="n">Silbidos</th><th class="n">Ronda</th><th class="n">Total</th></tr>${rows}</table><p id="results-next"></p>`);
+  $('#results').classList.remove('hidden');
+}
+
+function updateHud(sim, me, spec, specName) {
   const g = sim.game;
   if (settings.fps) UI.setText('#debug', `${fpsMeter.fps} FPS · ${renderer.drawCalls} llamadas · ${(renderer.triangles / 1000).toFixed(0)}k triángulos`);
-  if (!me) return;
-  const hunter = me.team === TEAM.HUNTER;
-  UI.setHTML('#hud-team', hunter ? `${ICON('hunter')}<span>Cazador</span>` : `${ICON('prop')}<span>Objeto</span>`);
-  UI.toggle('#hud-team', 'hunter', hunter);
-  UI.toggle('#hud-team', 'prop', !hunter);
+  if (scoresOpen) { scoresTimer -= 1 / 60; if (scoresTimer <= 0) { scoresTimer = 0.25; renderScores(); } }
+  if (g.phase === PHASE.END) UI.setText('#results-next', `Volvéis a la sala en ${Math.ceil(g.timer)} s`);
+  UI.toggle('#spectate', 'hidden', !spec || g.phase === PHASE.END);
+  if (spec) UI.setHTML('#spectate', specName ? `${ICON('eye')}<span>Mirando a <b>${UI.esc(specName)}</b> · clic para cambiar</span>` : `${ICON('eye')}<span>Mirando la partida</span>`);
   UI.setText('#hud-phase', session.practice ? 'Práctica' : PHASE_NAMES[g.phase]);
   UI.setText('#hud-time', UI.fmtTime(g.timer));
   UI.toggle('#hud-timer', 'hurry', g.phase === PHASE.HUNT && g.timer < 30);
   const props = [...g.players.values()].filter((p) => p.team === TEAM.PROP && p.alive && p.connected).length;
   UI.toggle('#hud-alive', 'hidden', session.practice);
   UI.setHTML('#hud-alive', `${ICON('prop')}<span>Quedan ${props}</span>`);
+  const playing = me && !spec;
+  for (const id of ['#hud-left', '#hud-right', '#hud-help', '#crosshair']) UI.toggle(id, 'hidden', !playing);
+  UI.toggle('#hud-team', 'hidden', !playing);
+  if (!playing) { UI.toggle('#blind', 'hidden', true); UI.toggle('#hud-prompt', 'hidden', true); return; }
+
+  const hunter = me.team === TEAM.HUNTER;
+  UI.setHTML('#hud-team', hunter ? `${ICON('hunter')}<span>Cazador</span>` : `${ICON('prop')}<span>Objeto</span>`);
+  UI.toggle('#hud-team', 'hunter', hunter);
+  UI.toggle('#hud-team', 'prop', !hunter);
 
   const frac = me.maxHp > 0 ? me.hp / me.maxHp : 0;
   $('#hud-hpbar').style.width = (frac * 100).toFixed(1) + '%';
@@ -430,16 +885,16 @@ function updateHud(sim, me) {
     : `<span class="pill ${me.rotLocked ? 'on' : ''}">${ICON(me.rotLocked ? 'lock' : 'rotate')}${me.rotLocked ? 'Giro bloqueado' : 'Giro libre'}</span>` +
       (me.anchored ? `<span class="pill on">${ICON('anchor')}Pegado al suelo</span>` : ''));
   UI.toggle('#crosshair', 'prop', !hunter);
-  UI.toggle('#crosshair', 'hidden', !me.alive);
 
   if (!hunter && aimIdx >= 0) {
     UI.setHTML('#hud-prompt', `<kbd>E</kbd> Transformarse en <b>${PROPS[sim.map.props[aimIdx].t].name}</b>`);
     UI.toggle('#hud-prompt', 'hidden', false);
   } else UI.toggle('#hud-prompt', 'hidden', true);
 
-  UI.setHTML('#hud-help', hunter
+  const extra = session.practice ? '' : '<br><kbd>T</kbd> chat · <kbd>1</kbd>-<kbd>9</kbd> frases · <kbd>Tab</kbd>';
+  UI.setHTML('#hud-help', (hunter
     ? '<kbd>Clic</kbd> disparar · <kbd>Rueda</kbd> arma<br><kbd>G</kbd> granada · <kbd>L</kbd> linterna<br>¡Disparar a muebles quita vida!'
-    : '<kbd>E</kbd> transformarse · <kbd>R</kbd> bloquear giro<br><kbd>F</kbd> pegarse al suelo · <kbd>Q</kbd> silbar<br>Los objetos grandes aguantan más');
+    : '<kbd>E</kbd> transformarse · <kbd>R</kbd> bloquear giro<br><kbd>F</kbd> pegarse al suelo · <kbd>Q</kbd> silbar<br><kbd>Espacio</kbd> ×2 doble salto') + extra);
 
   const blind = hunter && g.phase === PHASE.HIDE && me.alive;
   UI.toggle('#blind', 'hidden', !blind);
