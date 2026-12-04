@@ -1,0 +1,212 @@
+// Texturas dibujadas en <canvas>. Todas las de la estructura tienen el mismo tamaño para ir en
+// una sola textura por capas (DataArrayTexture) y dibujar todo el mapa en una llamada.
+
+import { makeRng } from './rng.js';
+
+export const TEX_SIZE = 256;
+
+// Metros que ocupa una repetición de cada textura
+const SCALE = {
+  parquet: 1.6, baldosa: 1.2, baldosa_azul: 0.9, azulejo: 0.9, azulejo_lav: 0.9, azulejo_bano: 0.9,
+  moqueta: 2, papel_amarillo: 1.4, papel_verde: 1.4, papel_rosa: 1.4, papel_azul: 1.4, yeso: 3,
+  fachada: 2.5, cesped: 3, tierra: 3, piedra: 1.6, valla: 1.8, escalera: 1.2, barandilla: 1,
+  ladrillo: 1.2, repisa: 1, hollin: 1, encimera: 1.5, mueble: 1.2, tablas: 2, tablas_ext: 2,
+  madera_vieja: 2, tejado: 1.6, nada: 1,
+};
+
+function ctx2d() {
+  const c = document.createElement('canvas');
+  c.width = c.height = TEX_SIZE;
+  return [c, c.getContext('2d')];
+}
+
+// Ruido suave por puntos (da textura sin parecer sucio)
+function speckle(g, rng, n, colors, rmin = 1, rmax = 3, alpha = 0.25) {
+  g.globalAlpha = alpha;
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = colors[Math.floor(rng() * colors.length)];
+    const r = rmin + rng() * (rmax - rmin);
+    g.beginPath(); g.arc(rng() * TEX_SIZE, rng() * TEX_SIZE, r, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+function planks(g, rng, base, dark, light, rows, vertical = false, gaps = true) {
+  const S = TEX_SIZE, h = S / rows;
+  for (let r = 0; r < rows; r++) {
+    let x = -rng() * S * 0.5;
+    while (x < S) {
+      const w = S * (0.35 + rng() * 0.45);
+      const shade = 0.88 + rng() * 0.2;
+      g.fillStyle = shadeHex(base, shade);
+      if (vertical) g.fillRect(r * h, x, h, w); else g.fillRect(x, r * h, w, h);
+      // vetas
+      g.strokeStyle = dark; g.globalAlpha = 0.18; g.lineWidth = 1.5;
+      for (let k = 0; k < 3; k++) {
+        const o = h * (0.25 + rng() * 0.5);
+        g.beginPath();
+        if (vertical) { g.moveTo(r * h + o, x); g.bezierCurveTo(r * h + o + 3, x + w / 3, r * h + o - 3, x + 2 * w / 3, r * h + o, x + w); }
+        else { g.moveTo(x, r * h + o); g.bezierCurveTo(x + w / 3, r * h + o + 3, x + 2 * w / 3, r * h + o - 3, x + w, r * h + o); }
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      if (gaps) {
+        g.fillStyle = dark;
+        if (vertical) g.fillRect(r * h, x, h, 2); else g.fillRect(x, r * h, 2, h);
+      }
+      x += w;
+    }
+    if (gaps) {
+      g.fillStyle = dark;
+      if (vertical) g.fillRect(r * h, 0, 2, S); else g.fillRect(0, r * h, S, 2);
+    }
+    g.fillStyle = light; g.globalAlpha = 0.25;
+    if (vertical) g.fillRect(r * h + 2, 0, 2, S); else g.fillRect(0, r * h + 2, S, 2);
+    g.globalAlpha = 1;
+  }
+}
+
+function tiles(g, n, colA, colB, grout, round = 6) {
+  const S = TEX_SIZE, t = S / n;
+  g.fillStyle = grout; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    g.fillStyle = (i + j) % 2 ? colA : colB;
+    roundRect(g, i * t + 2, j * t + 2, t - 4, t - 4, round); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.25)';
+    roundRect(g, i * t + 5, j * t + 5, t * 0.45, t * 0.18, 4); g.fill();
+  }
+}
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+
+export function shadeHex(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+  const gg = Math.min(255, Math.round(((n >> 8) & 255) * f));
+  const b = Math.min(255, Math.round((n & 255) * f));
+  return `rgb(${r},${gg},${b})`;
+}
+
+function wallpaper(g, rng, base, motif, kind) {
+  const S = TEX_SIZE;
+  g.fillStyle = base; g.fillRect(0, 0, S, S);
+  if (kind === 'rayas') {
+    for (let x = 0; x < S; x += 32) { g.fillStyle = motif; g.globalAlpha = 0.35; g.fillRect(x, 0, 12, S); g.globalAlpha = 1; }
+  } else if (kind === 'flores') {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const x = i * 64 + (j % 2) * 32 + 16, y = j * 64 + 20;
+      g.fillStyle = motif;
+      for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; g.beginPath(); g.arc(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 5, 0, 7); g.fill(); }
+      g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill();
+    }
+  } else if (kind === 'lunares') {
+    g.fillStyle = motif;
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.beginPath(); g.arc(i * 32 + (j % 2) * 16 + 8, j * 32 + 8, 4, 0, 7); g.fill(); }
+  } else if (kind === 'rombos') {
+    g.strokeStyle = motif; g.lineWidth = 3; g.globalAlpha = 0.6;
+    for (let i = -S; i < S * 2; i += 42) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S, S); g.stroke(); g.beginPath(); g.moveTo(i, S); g.lineTo(i + S, 0); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  // zócalo suave abajo (la textura se repite, por eso es sutil)
+  speckle(g, rng, 200, ['#ffffff', '#000000'], 1, 2, 0.04);
+}
+
+const DRAW = {
+  parquet: (g, rng) => planks(g, rng, '#d9965a', '#8a5126', '#ffe0b0', 5),
+  tablas: (g, rng) => planks(g, rng, '#c9925f', '#6e4426', '#f0c898', 4),
+  tablas_ext: (g, rng) => planks(g, rng, '#d6a26f', '#7a4a2a', '#ffe0b0', 4),
+  madera_vieja: (g, rng) => planks(g, rng, '#a8744a', '#5a3820', '#d9a878', 4, true),
+  escalera: (g, rng) => planks(g, rng, '#c98a4f', '#7a4a2a', '#ffd9a8', 3),
+  repisa: (g, rng) => planks(g, rng, '#b5763c', '#6e4426', '#e9b77a', 2, false, false),
+  barandilla: (g) => { g.fillStyle = '#fff6e6'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE); },
+  valla: (g, rng) => { planks(g, rng, '#fff4e0', '#d8c6a8', '#ffffff', 6, true); },
+  baldosa: (g) => tiles(g, 4, '#fff1d6', '#ff9f8a', '#e0cbb0', 8),
+  baldosa_azul: (g) => tiles(g, 4, '#e6f6ff', '#9fd8ff', '#c7dce8', 8),
+  azulejo: (g) => tiles(g, 5, '#e7fff4', '#c7f2e0', '#cfe3da', 5),
+  azulejo_lav: (g) => tiles(g, 5, '#fff7d6', '#ffe9a8', '#e6dcb8', 5),
+  azulejo_bano: (g) => tiles(g, 6, '#f0f8ff', '#cfe6ff', '#c8d6e6', 5),
+  moqueta: (g, rng) => { g.fillStyle = '#c9b6f2'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE); speckle(g, rng, 2500, ['#b49fe6', '#dccdff', '#a58ee0'], 1, 2.2, 0.5); },
+  papel_amarillo: (g, rng) => wallpaper(g, rng, '#fff0b8', '#ffb347', 'flores'),
+  papel_verde: (g, rng) => wallpaper(g, rng, '#d6f5d0', '#5cc96b', 'rayas'),
+  papel_rosa: (g, rng) => wallpaper(g, rng, '#ffe0ec', '#ff8fc1', 'lunares'),
+  papel_azul: (g, rng) => wallpaper(g, rng, '#dcedff', '#7fb5f5', 'rombos'),
+  yeso: (g, rng) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE); speckle(g, rng, 400, ['#efe6d6', '#ffffff'], 2, 6, 0.4); },
+  fachada: (g, rng) => {
+    g.fillStyle = '#ffd9b3'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+    speckle(g, rng, 600, ['#f5c79c', '#ffe6cc'], 2, 5, 0.5);
+    g.strokeStyle = 'rgba(180,120,80,0.18)'; g.lineWidth = 2;
+    for (let y = 0; y < TEX_SIZE; y += 64) { g.beginPath(); g.moveTo(0, y); g.lineTo(TEX_SIZE, y); g.stroke(); }
+  },
+  cesped: (g, rng) => {
+    g.fillStyle = '#6cd06a'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+    speckle(g, rng, 900, ['#58bf58', '#86e07c', '#4fae52'], 2, 5, 0.55);
+    g.strokeStyle = '#3f9e46'; g.globalAlpha = 0.5; g.lineWidth = 1.5;
+    for (let i = 0; i < 260; i++) { const x = rng() * TEX_SIZE, y = rng() * TEX_SIZE; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rng() - 0.5) * 4, y - 6 - rng() * 5); g.stroke(); }
+    g.globalAlpha = 1;
+  },
+  tierra: (g, rng) => { g.fillStyle = '#9b6b45'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE); speckle(g, rng, 800, ['#86583a', '#b07d55'], 2, 5, 0.6); },
+  piedra: (g, rng) => {
+    g.fillStyle = '#cfc6b8'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+    for (let i = 0; i < 18; i++) {
+      g.fillStyle = shadeHex('#e8e0d2', 0.85 + rng() * 0.2);
+      g.beginPath(); g.ellipse(rng() * TEX_SIZE, rng() * TEX_SIZE, 22 + rng() * 18, 16 + rng() * 12, rng() * 3, 0, 7); g.fill();
+    }
+  },
+  ladrillo: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#e8d6c0'; g.fillRect(0, 0, S, S);
+    const bh = S / 8, bw = S / 4;
+    for (let r = 0; r < 8; r++) for (let c = -1; c < 5; c++) {
+      g.fillStyle = shadeHex('#e0664a', 0.85 + rng() * 0.25);
+      roundRect(g, c * bw + (r % 2) * bw / 2 + 2, r * bh + 2, bw - 4, bh - 4, 4); g.fill();
+    }
+  },
+  hollin: (g, rng) => { g.fillStyle = '#3a302c'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE); speckle(g, rng, 300, ['#ff9a3c', '#ffd23f'], 1, 3, 0.25); },
+  encimera: (g, rng) => { g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE); speckle(g, rng, 900, ['#d8d2c6', '#bfb8aa', '#ffffff'], 1, 3, 0.5); },
+  mueble: (g) => {
+    const S = TEX_SIZE; g.fillStyle = '#8fd3c2'; g.fillRect(0, 0, S, S);
+    g.strokeStyle = '#6fb3a2'; g.lineWidth = 6; roundRect(g, 14, 14, S - 28, S - 28, 14); g.stroke();
+    g.fillStyle = '#ffc94a'; g.beginPath(); g.arc(S - 40, S / 2, 8, 0, 7); g.fill();
+  },
+  tejado: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#b84a3a'; g.fillRect(0, 0, S, S);
+    for (let r = 0; r < 6; r++) for (let c = -1; c < 7; c++) {
+      g.fillStyle = shadeHex('#e0664a', 0.85 + rng() * 0.2);
+      g.beginPath(); g.ellipse(c * 44 + (r % 2) * 22 + 22, r * 44 + 34, 22, 26, 0, 0, Math.PI); g.fill();
+    }
+  },
+  nada: (g) => { g.fillStyle = '#ff00ff'; g.fillRect(0, 0, TEX_SIZE, TEX_SIZE); },
+};
+
+// Dibuja todas las texturas y devuelve { names, index, scale, data (Uint8Array con todas las capas) }
+export function buildTextureLayers() {
+  const names = Object.keys(DRAW);
+  const data = new Uint8Array(TEX_SIZE * TEX_SIZE * 4 * names.length);
+  names.forEach((n, i) => {
+    const [c, g] = ctx2d();
+    DRAW[n](g, makeRng(i * 977 + 13));
+    data.set(g.getImageData(0, 0, TEX_SIZE, TEX_SIZE).data, i * TEX_SIZE * TEX_SIZE * 4);
+    void c;
+  });
+  const index = Object.fromEntries(names.map((n, i) => [n, i]));
+  return { names, index, scale: SCALE, data, size: TEX_SIZE };
+}
+
+// Mancha de pintura (canal alfa) para las salpicaduras
+export function splatCanvas() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const rng = makeRng(99);
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(64, 64, 34, 0, 7); g.fill();
+  for (let i = 0; i < 14; i++) {
+    const a = rng() * Math.PI * 2, r = 30 + rng() * 26, s = 5 + rng() * 10;
+    g.beginPath(); g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, s, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(a - 0.2) * r, 64 + Math.sin(a - 0.2) * r); g.lineTo(64 + Math.cos(a + 0.2) * r, 64 + Math.sin(a + 0.2) * r); g.fill();
+  }
+  return c;
+}

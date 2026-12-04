@@ -1,0 +1,134 @@
+# Escondecosas
+
+Juego de escondite en 3D para el navegador: un equipo se disfraza de objetos del escenario y el otro
+tiene que encontrarlos. Estilo de juguete *low-poly*, todo el arte y el sonido se generan por código.
+
+> Estado: **fase 1 (esqueleto jugable)**. Hay un modo de práctica de un jugador en la Casa de la abuela.
+> El multijugador por código de sala llega en la fase 2.
+
+## Cómo jugar
+
+Sirve la carpeta con cualquier servidor estático y abre `index.html`. Por ejemplo:
+
+```bash
+python3 -m http.server 8000
+```
+
+Y entra en <http://localhost:8000>. No hace falta instalar nada ni compilar. También funciona publicado
+tal cual en GitHub Pages.
+
+Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
+
+## Modos
+
+- **Práctica** (un jugador): elige mapa y si quieres ser objeto o cazador. Sirve para conocer el mapa
+  y los controles. No hay rivales ni bots. Desde la pausa puedes cambiar de equipo.
+- **Multijugador** (2 a 12 jugadores, sin servidor, con código de 5 letras): *en la fase 2*.
+
+## Reglas (resumen)
+
+- **Objetos**: apuntan a un objeto del mapa y pulsan **E** para transformarse en él; su vida y su tamaño
+  pasan a ser los de ese objeto (los grandes aguantan más, pero se ven más). Pueden bloquear el giro (**R**)
+  para quedarse mirando a la pared y pegarse al suelo (**F**). Cada 30 s sueltan un silbido obligatorio;
+  silbar a mano (**Q**) da puntos.
+- **Cazadores**: pistola de agua o lanzabolas de pintura (con dispersión leve) y una granada de pintura
+  por ronda. **Disparar a un objeto que no es un jugador les quita vida.**
+
+## Controles
+
+| Teclado y ratón | Acción |
+| --- | --- |
+| `W` `A` `S` `D` | Moverse |
+| Ratón | Mirar (clic en el juego para capturar el ratón) |
+| `Espacio` | Saltar |
+| Clic | Cazador: disparar · Objeto: transformarse |
+| `E` | Transformarse en el objeto apuntado |
+| `R` | Bloquear / desbloquear la rotación |
+| `F` | Pegarse al suelo |
+| `Q` | Silbar |
+| Clic derecho / `G` | Granada de pintura |
+| Rueda / `X` | Cambiar de arma |
+| `L` | Linterna |
+| `Tab` | Tabla de puntos (multijugador) |
+| `T` | Chat (multijugador) |
+| `1`…`9` | Frases rápidas (multijugador) |
+| `Esc` | Pausa |
+
+| Mando | Acción |
+| --- | --- |
+| Stick izquierdo / derecho | Moverse / mirar |
+| `A` | Saltar |
+| `RT` | Disparar / transformarse |
+| `X` | Transformarse |
+| `LB` | Bloquear la rotación |
+| `B` | Pegarse al suelo |
+| `Y` | Silbar |
+| `LT` | Granada |
+| `RB` | Cambiar de arma |
+| `Start` | Pausa |
+
+## Mapas
+
+1. **Casa de la abuela** *(disponible)*: salón con chimenea, cocina, recibidor, lavadero, baño, dormitorio,
+   cuarto de costura, desván con altillo, balcón con escalera exterior y jardín. 66 tipos de objetos.
+2. **Supermercado** *(fase 3)*.
+3. **Juguetería de noche** *(fase 3)*: mapa oscuro con linterna.
+
+## Ajustes
+
+Calidad gráfica (baja, media, alta: sombras, resolución y densidad de decoración), sensibilidad del ratón,
+campo de visión, invertir el eje vertical, volúmenes y contador de FPS. Se guardan en el navegador
+junto con el nombre, el color y el sombrero.
+
+## Tecnología
+
+- [Three.js](https://threejs.org/) 0.160 copiado en `vendor/` y cargado con *import map*. Módulos ES,
+  sin paso de compilación.
+- Física y reglas a 60 Hz con paso fijo en módulos puros (sin Three.js ni DOM), probados con Node.
+- Toda la estructura de un mapa se dibuja en **una sola llamada** gracias a una textura por capas;
+  los objetos repetidos van en `InstancedMesh`. Una única luz con sombra, cuyo plano cercano se coloca
+  justo bajo el techo del piso en el que estás.
+- Multijugador P2P con [Trystero](https://github.com/dmotz/trystero) (`vendor/trystero.mjs`, relés públicos
+  de Nostr): *fase 2*.
+
+## Estructura
+
+```
+index.html          menú, ajustes, controles y HUD
+css/style.css       estilos de la interfaz
+js/main.js          estados de pantalla, bucle, entrada y unión de todo
+js/input.js         teclado, ratón y mando
+js/ui.js            pantallas, HUD, perfil y ajustes guardados
+js/game.js          reglas puras: rondas, equipos, vida, impactos, silbidos, radar y puntos
+js/physics.js       movimiento, colisiones y rayos (puro)
+js/sim.js           simulación pura: controles, cuerpos, disparos, granadas y disfraces
+js/maps.js          mapas como datos y sus constructores
+js/props.js         catálogo de objetos disfrazables (piezas, vida, tamaño y sonido)
+js/decor.js         decoración no disfrazable (árboles, cuadros, alfombras…)
+js/rng.js           números aleatorios con semilla
+js/render.js        escena Three.js, cámaras y efectos
+js/models.js        convierte las piezas en geometría (objetos, cazadores, armas, estructura)
+js/textures.js      texturas dibujadas en canvas
+js/audio.js         efectos y silbidos con Web Audio
+js/version.js       versión e historial de cambios
+tests/*.test.mjs    pruebas de la lógica
+tools/              utilidades de desarrollo (no se cargan en el juego)
+vendor/             three.module.js, BufferGeometryUtils.js, RoundedBoxGeometry.js, trystero.mjs
+```
+
+## Pruebas
+
+```bash
+node --test tests/*.test.mjs
+```
+
+Comprobación en un navegador sin cabeza (opcional, necesita Playwright con Chromium instalado):
+
+```bash
+node tools/check-browser.mjs
+```
+
+## Licencias
+
+El código del juego es original. Three.js y Trystero se distribuyen con licencia MIT (ver la cabecera de
+cada archivo en `vendor/`).
