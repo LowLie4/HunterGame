@@ -53,8 +53,8 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
   por ronda. **Disparar a un objeto que no es un jugador les quita vida.**
 - **Marcador**: durante la ronda se ven a la derecha los puntos de todos. Un objeto con un cazador a menos de
   8 m suma puntos (más cuanto más cerca), pero solo si están en la misma planta y sin paredes de por medio
-  (los muebles no cuentan). Cuando los puntos de alguien suben sale un ▲ verde: el cazador sabe que está cerca
-  de alguien.
+  (los muebles no cuentan). El marcador visible solo se actualiza cada 5 s: cuando a alguien le han subido
+  los puntos sale un ▲ verde, así el cazador sabe que hay alguien cerca, pero no paso a paso si se acerca.
 - **Fin de ronda**: sale la tabla de puntos con el botón **Ir a la sala**. Si lo pulsa el anfitrión, todos
   vuelven a la sala al momento; si lo pulsa un invitado, se vuelve en cuanto lo han pulsado todos. Si nadie
   lo pulsa, se vuelve solo al acabar la cuenta atrás.

@@ -863,7 +863,9 @@ function showScores(on) {
 function renderScores() {
   const g = session.sim.game;
   const list = [...g.players.values()].filter((p) => p.connected);
-  const round = (p) => (session.guest ? p.netScore ?? 0 : p.stats.score);
+  const playingNow = P.phaseIsPlaying(g.phase) && !session.practice;
+  // Durante la ronda, la tabla enseña lo mismo que el marcador (se actualiza cada pocos segundos)
+  const round = (p) => (playingNow && boardShown.has(p.id) ? boardShown.get(p.id).pts - p.total : session.guest ? p.netScore ?? 0 : p.stats.score);
   const found = (p) => (session.guest ? p.netFound ?? 0 : p.stats.found);
   list.sort((a, b) => (b.total + round(b)) - (a.total + round(a)));
   const playing = P.phaseIsPlaying(g.phase);
@@ -920,32 +922,37 @@ function updateLobbyButton(g) {
 }
 
 // Marcador fijo a la derecha durante la ronda: puntos de todos (total + esta ronda).
-// Si los puntos de alguien suben, sale un ▲ verde un momento: así el cazador nota que está cerca de alguien.
-const boardLast = new Map();   // id -> { pts, until }
-let boardAt = 0;
+// Los puntos se suman al momento, pero lo que se ve solo se actualiza cada BOARD_EVERY ms: así sirve de pista
+// («hay alguien cerca») sin chivar paso a paso si te acercas. Si a alguien le han subido, sale un ▲ verde.
+const BOARD_EVERY = 5000;
+const boardShown = new Map();   // id -> { pts, until }
+let boardAt = 0, boardRefresh = 0;
+const livePts = (p) => p.total + (session.guest ? p.netScore ?? 0 : p.stats.score);
+const shownPts = (p) => boardShown.get(p.id)?.pts ?? livePts(p);
 function renderBoard(g) {
   const now = performance.now();
-  const round = (p) => (session.guest ? p.netScore ?? 0 : p.stats.score);
   const list = [...g.players.values()].filter((p) => p.connected && p.team !== TEAM.NONE);
-  for (const p of list) {
-    const pts = p.total + round(p);
-    const l = boardLast.get(p.id);
-    if (!l) boardLast.set(p.id, { pts, until: 0 });
-    else if (pts > l.pts) { l.until = now + 1500; l.pts = pts; } else l.pts = pts;
+  if (now >= boardRefresh) {
+    boardRefresh = now + BOARD_EVERY;
+    for (const p of list) {
+      const pts = livePts(p), l = boardShown.get(p.id);
+      if (!l) boardShown.set(p.id, { pts, until: 0 });
+      else { if (pts > l.pts) l.until = now + 2500; l.pts = pts; }
+    }
   }
-  list.sort((a, b) => (b.total + round(b)) - (a.total + round(a)));
+  list.sort((a, b) => shownPts(b) - shownPts(a));
   UI.setHTML('#board', '<h3>Puntos</h3>' + list.map((p) => {
-    const cls = [p.id === session.localId ? 'me' : '', !p.alive ? 'out' : '', boardLast.get(p.id).until > now ? 'rising' : ''].join(' ');
-    return `<div class="row-b ${cls}">${teamIcon(p.team)}<span class="nm">${UI.esc(p.name)}</span><span class="up">▲</span><b>${p.total + round(p)}</b></div>`;
+    const cls = [p.id === session.localId ? 'me' : '', !p.alive ? 'out' : '', (boardShown.get(p.id)?.until ?? 0) > now ? 'rising' : ''].join(' ');
+    return `<div class="row-b ${cls}">${teamIcon(p.team)}<span class="nm">${UI.esc(p.name)}</span><span class="up">▲</span><b>${shownPts(p)}</b></div>`;
   }).join(''));
 }
 
 function updateHud(sim, me, spec, specName) {
   const g = sim.game;
-  const showBoard = !session.practice && (g.phase === PHASE.HIDE || g.phase === PHASE.HUNT) && !scoresOpen;
-  UI.toggle('#board', 'hidden', !showBoard);
-  if (showBoard) { const t = performance.now(); if (t - boardAt > 200) { boardAt = t; renderBoard(g); } }
-  else boardLast.clear();
+  const roundOn = !session.practice && (g.phase === PHASE.HIDE || g.phase === PHASE.HUNT);
+  UI.toggle('#board', 'hidden', !roundOn || scoresOpen);
+  if (roundOn) { const t = performance.now(); if (t - boardAt > 200) { boardAt = t; renderBoard(g); } }   // sigue al día aunque esté abierta la tabla (Tab)
+  else { boardShown.clear(); boardRefresh = 0; }
   if (settings.fps) UI.setText('#debug', `${fpsMeter.fps} FPS · ${renderer.drawCalls} llamadas · ${(renderer.triangles / 1000).toFixed(0)}k triángulos`);
   if (scoresOpen) { scoresTimer -= 1 / 60; if (scoresTimer <= 0) { scoresTimer = 0.25; renderScores(); } }
   if (g.phase === PHASE.END) { UI.setText('#results-next', `Volvéis a la sala en ${Math.ceil(g.timer)} s`); updateLobbyButton(g); }

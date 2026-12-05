@@ -1,8 +1,16 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.5.1';
+export const VERSION = '0.5.2';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.5.2',
+    date: '2026-12-05',
+    title: 'El marcador se actualiza cada 5 segundos',
+    items: [
+      'Los objetos siguen sumando puntos al momento con un cazador cerca, pero el marcador de la derecha (y la tabla del Tab durante la ronda) solo se actualiza cada 5 s. Sigue siendo una pista, pero ya no chiva paso a paso si te estás acercando.',
+    ],
+  },
   {
     version: '0.5.1',
     date: '2026-12-05',

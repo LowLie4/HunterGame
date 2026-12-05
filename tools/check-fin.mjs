@@ -40,7 +40,7 @@ const code = await host.evaluate(() => window.__escondecosas.session.code);
 await guest.evaluate((c) => window.__escondecosas.joinWithCode(c), code);
 await guest.waitForFunction(() => window.__escondecosas.session?.guest, null, { timeout: 15000 });
 await host.waitForFunction(() => window.__escondecosas.session.host.connectedCount >= 2, null, { timeout: 15000 });
-await host.evaluate(() => { const s = window.__escondecosas.session, r = s.sim.game.rules; r.hideTime = 0.5; r.huntTime = 8; r.endTime = 60; s.host.startRound(); });
+await host.evaluate(() => { const s = window.__escondecosas.session, r = s.sim.game.rules; r.hideTime = 0.5; r.huntTime = 16; r.endTime = 60; s.host.startRound(); });
 await host.waitForFunction(() => window.__escondecosas.session.sim.game.phase === 2, null, { timeout: 15000 });
 // El anfitrión pega al cazador junto al objeto (misma sala, a 2 m) y avanza 3 s de partida de golpe
 // (en el navegador sin pantalla dibujar dos pestañas es muy lento y la simulación iría a trompicones)
@@ -53,11 +53,15 @@ const sumado = await host.evaluate(() => {
   for (let i = 0; i < 180; i++) { Object.assign(h.body, { x: o.body.x + 2, y: o.body.y, z: o.body.z, vx: 0, vz: 0 }); s.host.tick(cmd); }
   return o.stats.score - antes;
 });
-await guest.waitForFunction(() => !!document.querySelector('#board .row-b.rising'), null, { timeout: 5000 });
+// El marcador visible solo se actualiza cada 5 s: el ▲ y los puntos nuevos llegan como mucho en ese tiempo
+const t0 = Date.now();
+await guest.waitForFunction(() => !!document.querySelector('#board .row-b.rising'), null, { timeout: 9000 });
+console.log(`El marcador del invitado se actualizó a los ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 const marcador = await guest.textContent('#board');
 await guest.screenshot({ path: path.join(root, 'tools', 'capturas', 'marcador.png') });
 console.log('Puntos sumados con el cazador cerca:', sumado, '· marcador del invitado:', marcador);
-for (let i = 0; i < 20; i++) { await guest.waitForTimeout(1000); const f = [await fase(host), await fase(guest)]; if (f[1] === 3) break; }
+await host.evaluate(() => { window.__escondecosas.session.sim.game.timer = 0.05; });   // acabar ya la ronda
+for (let i = 0; i < 40; i++) { await guest.waitForTimeout(1000); const f = [await fase(host), await fase(guest)]; if (f[1] === 3) break; }
 await guest.waitForSelector('#btn-to-lobby', { state: 'visible', timeout: 10000 });
 await host.waitForSelector('#btn-to-lobby', { state: 'visible', timeout: 10000 });
 await guest.screenshot({ path: path.join(root, 'tools', 'capturas', 'fin-invitado.png') });
