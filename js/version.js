@@ -1,8 +1,18 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.3.3';
+export const VERSION = '0.4.0';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.4.0',
+    date: '2026-12-05',
+    title: 'Nuevo mapa: Colegio',
+    items: [
+      'Nuevo mapa «Colegio»: dos plantas con aulas, comedor, biblioteca, laboratorio y sala de profesores, un gimnasio de doble altura que se ve desde la balconada de arriba, escalera en el vestíbulo, escalera de incendios por fuera, aparcamiento y patio con pista, arenero y columpios.',
+      '24 objetos nuevos para esconderse: pupitres, taquillas, balones, colchonetas, plinto, microscopio, matraz, trofeo, esqueleto, carrito de libros y más. El colegio tiene su propia música.',
+      'Silbar a mano (Q) ya no tiene espera: se puede repetir todo lo que quieras. Los puntos por silbar se siguen dando como mucho una vez cada 5 s.',
+    ],
+  },
   {
     version: '0.3.3',
     date: '2026-12-05',

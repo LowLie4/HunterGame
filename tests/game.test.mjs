@@ -128,8 +128,18 @@ test('silbido obligatorio cada 30 s y silbidos manuales con puntos', () => {
   const forced = g.events.filter((e) => e.e === EV.WHISTLE && e.id === p.id && e.m === 0).length;
   assert.ok(forced >= 2 && forced <= 3, 'silbidos obligatorios: ' + forced);
   assert.ok(G.whistle(g, p.id, true));
-  assert.equal(G.whistle(g, p.id, true), false, 'enfriamiento');
+  assert.equal(G.whistle(g, p.id, true), false, 'en el mismo instante no se repite');
   assert.equal(p.stats.whistles, 1);
+  // Se puede silbar sin parar (Q sin espera), pero los puntos van como mucho cada 5 s
+  g.events.length = 0;
+  let ok = 0;
+  for (let i = 0; i < 20; i++) { run(g, 0.15); if (G.whistle(g, p.id, true)) ok++; }
+  assert.equal(ok, 20, 'cada pulsación silba');
+  assert.equal(g.events.filter((e) => e.e === EV.WHISTLE && e.m === 1).length, 20);
+  assert.equal(p.stats.whistles, 1, 'en 3 s no da más puntos');
+  run(g, 2.5);
+  assert.ok(G.whistle(g, p.id, true));
+  assert.equal(p.stats.whistles, 2, 'pasados 5 s vuelve a puntuar');
 });
 
 test('radar en el último minuto, cada 20 s', () => {

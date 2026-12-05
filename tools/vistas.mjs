@@ -1,6 +1,6 @@
 // Herramienta de desarrollo: hace capturas del mapa desde varias cámaras fijas para comparar
 // la calidad gráfica. No forma parte del juego.
-// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas] [mapa: casa|super|jugueteria]
+// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas] [mapa: casa|super|jugueteria|colegio]
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -70,6 +70,17 @@ const ALL_VIEWS = {
     altillo_sur: { pos: [20, 3.4 + 1.6, 4], look: [4, 3.4 + 0.5, 1.5], focusY: 3.9 },
     altillo_norte: { pos: [2.5, 3.4 + 1.6, 13.4], look: [16, 3.4 + 0.6, 16.5], focusY: 3.9 },
     atrio: { pos: [17, 3.4 + 1.7, 4.6], look: [9, 0.5, 11], focusY: 3.9 },
+  },
+  colegio: {
+    fachada: { pos: [4, 3, -12.5], look: [18, 3, 0] },
+    vestibulo: { pos: [27.4, 1.7, 5.6], look: [19, 1.2, 1] },
+    pasillo: { pos: [27.4, 1.7, 7.5], look: [0, 1.2, 7.5] },
+    aula: { pos: [7.5, 1.8, 5.4], look: [0.5, 0.8, 2.5] },
+    comedor: { pos: [17.4, 1.8, 0.6], look: [9, 0.6, 4] },
+    gimnasio: { pos: [11, 3.4 + 1.7, 8.0], look: [3, 0.5, 12.5], focusY: 0.5 },
+    biblioteca: { pos: [19.4, 1.8, 9.6], look: [13, 1, 13] },
+    laboratorio: { pos: [19.5, 3.4 + 1.8, 9.6], look: [12.5, 3.9, 12.5], focusY: 3.9 },
+    patio: { pos: [27, 3.2, 25.3], look: [10, 1, 16] },
   },
 };
 const VIEWS = ALL_VIEWS[mapId];

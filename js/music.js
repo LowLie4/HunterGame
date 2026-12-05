@@ -10,6 +10,8 @@ export const SONGS = {
   casa: { bpm: 92, key: 60, prog: [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]], lead: 'triangle', pad: 'sine', bass: 'triangle', density: 0.5, hat: 0, bell: false },
   // Supermercado: música de hilo musical saltarina (fa mayor)
   super: { bpm: 112, key: 65, prog: [[0, 4, 7], [5, 9, 12], [2, 5, 9], [7, 11, 14]], lead: 'square', pad: 'triangle', bass: 'triangle', density: 0.62, hat: 0.03, bell: false },
+  // Colegio: alegre y con ritmo de recreo (sol mayor)
+  colegio: { bpm: 104, key: 67, prog: [[0, 4, 7], [-5, -1, 2], [-3, 0, 4], [-7, -3, 0]], lead: 'triangle', pad: 'triangle', bass: 'triangle', density: 0.58, hat: 0.02, bell: false },
   // Juguetería de noche: caja de música algo misteriosa (la menor)
   jugueteria: { bpm: 78, key: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], lead: 'sine', pad: 'sine', bass: 'sine', density: 0.42, hat: 0, bell: true },
 };

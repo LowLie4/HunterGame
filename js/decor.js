@@ -148,4 +148,61 @@ export const DECOR = {
   ] },
   // Ventana encendida de un edificio lejano (decoración del fondo)
   ventana_luz: { fine: true, parts: [{ ...box('#ffd98a', 0, 0, 0, 1.0, 1.2, 0.04), e: 0.8 }] },
+  // ----- Colegio -----
+  // Pizarra verde con marco y bandeja (centrada, mirando a +z)
+  pizarra: { fine: true, parts: [
+    box('#c17f3e', 0, 0, 0.02, 3.0, 1.3, 0.04),
+    box('#2e7d5b', 0, 0, 0.045, 2.84, 1.14, 0.01),
+    box('#ffffff', -0.8, 0.2, 0.052, 0.6, 0.03, 0.004), box('#ffffff', -0.6, 0.05, 0.052, 0.9, 0.03, 0.004),
+    box('#ffd23f', 0.5, 0.15, 0.052, 0.04, 0.4, 0.004, [0, 0, 0.6]), box('#ffffff', 0.7, -0.15, 0.052, 0.5, 0.03, 0.004),
+    box('#c17f3e', 0, -0.68, 0.08, 2.9, 0.04, 0.12),
+  ] },
+  // Tablón de corcho con papeles
+  tablon: { fine: true, parts: [
+    box('#c17f3e', 0, 0, 0.02, 1.6, 1.0, 0.04),
+    box('#d9a868', 0, 0, 0.042, 1.5, 0.9, 0.01),
+    ...[[-0.5, 0.2, '#ffffff'], [-0.1, 0.25, '#fff3b0'], [0.35, 0.15, '#9fd8ff'], [-0.35, -0.2, '#ffd0e4'], [0.2, -0.22, '#ffffff'], [0.55, -0.15, '#c8f5c0']].map(([x, y, c]) => box(c, x, y, 0.05, 0.3, 0.36, 0.005)),
+  ] },
+  // Canasta de baloncesto exterior con poste (lleva colisión aparte)
+  canasta: { ground: true, parts: [
+    cyl('#5c6670', 0, 1.5, -0.6, 0.07, 0.08, 3.0, 10),
+    box('#5c6670', 0, 2.95, -0.35, 0.08, 0.08, 0.55),
+    box('#ffffff', 0, 3.05, -0.05, 1.6, 1.05, 0.05),
+    box('#ef4b4b', 0, 2.85, -0.02, 0.55, 0.42, 0.01),
+    box('#ffffff', 0, 2.85, -0.015, 0.47, 0.34, 0.01),
+    tor('#ff9a3c', 0, 2.75, 0.22, 0.22, 0.018, [Math.PI / 2, 0, 0]),
+  ] },
+  // Canasta de pared del gimnasio (el origen es la pared)
+  canasta_pared: { parts: [
+    box('#5c6670', 0, 3.0, 0.3, 0.08, 0.08, 0.6),
+    box('#ffffff', 0, 3.1, 0.6, 1.4, 0.9, 0.05),
+    box('#4a9df8', 0, 2.9, 0.63, 0.5, 0.38, 0.01),
+    tor('#ff9a3c', 0, 2.75, 0.85, 0.22, 0.018, [Math.PI / 2, 0, 0]),
+  ] },
+  // Espaldera de gimnasio (barras de madera contra la pared, mirando a +z)
+  espaldera: { parts: [
+    box('#c17f3e', -0.45, 1.25, 0.06, 0.08, 2.5, 0.08), box('#c17f3e', 0.45, 1.25, 0.06, 0.08, 2.5, 0.08),
+    ...Array.from({ length: 10 }, (_, i) => cyl('#e9b77a', 0, 0.2 + i * 0.25, 0.06, 0.025, 0.025, 0.9, 6, [0, 0, Math.PI / 2])),
+  ] },
+  // Mástil con bandera de colores (sin símbolos)
+  mastil: { ground: true, parts: [
+    cyl('#c9d3dc', 0, 3.0, 0, 0.04, 0.06, 6.0, 8),
+    sph('#ffc94a', 0, 6.05, 0, 0.08),
+    box('#4a9df8', 0.5, 5.55, 0, 0.9, 0.2, 0.02), box('#ffd23f', 0.5, 5.35, 0, 0.9, 0.2, 0.02), box('#5cc96b', 0.5, 5.15, 0, 0.9, 0.2, 0.02),
+  ] },
+  // Columpio doble (lleva colisión aparte en los postes)
+  columpio: { ground: true, parts: [
+    cyl('#ef4b4b', -1.6, 1.15, -0.6, 0.06, 0.06, 2.5, 8, [0.25, 0, 0]), cyl('#ef4b4b', -1.6, 1.15, 0.6, 0.06, 0.06, 2.5, 8, [-0.25, 0, 0]),
+    cyl('#ef4b4b', 1.6, 1.15, -0.6, 0.06, 0.06, 2.5, 8, [0.25, 0, 0]), cyl('#ef4b4b', 1.6, 1.15, 0.6, 0.06, 0.06, 2.5, 8, [-0.25, 0, 0]),
+    cyl('#ffd23f', 0, 2.35, 0, 0.06, 0.06, 3.4, 8, [0, 0, Math.PI / 2]),
+    ...[-0.7, 0.7].flatMap((x) => [
+      cyl('#5c6670', x - 0.2, 1.55, 0, 0.01, 0.01, 1.6, 4), cyl('#5c6670', x + 0.2, 1.55, 0, 0.01, 0.01, 1.6, 4),
+      rbox('#4a9df8', x, 0.72, 0, 0.5, 0.05, 0.22, 0.02),
+    ]),
+  ] },
+  // Letrero del colegio (mirando a +z)
+  letrero_cole: { parts: [
+    rbox('#ffffff', 0, 0, 0.06, 3.6, 0.8, 0.12, 0.08),
+    ...[-1.3, -0.65, 0, 0.65, 1.3].map((x, i) => rbox(['#ef4b4b', '#ffd23f', '#5cc96b', '#4a9df8', '#9b6bf2'][i], x, 0, 0.13, 0.45, 0.45, 0.04, 0.08, [0, 0, (i - 2) * 0.12])),
+  ] },
 };

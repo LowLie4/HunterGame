@@ -10,7 +10,7 @@ const PI = Math.PI, H = PI / 2;
 const EXTERIOR = new Set(['fachada', 'fachada2', 'tablas_ext']);
 const RUSTICO = new Set(['madera_vieja']);
 // Materiales sin rodapié ni moldura (chapa, hormigón, fachadas de tienda)
-const DESNUDO = new Set(['chapa', 'chapa_blanca', 'hormigon', 'fachada_tienda']);
+const DESNUDO = new Set(['chapa', 'chapa_blanca', 'hormigon', 'fachada_tienda', 'ladrillo']);
 
 // ---------------------------------------------------------------------------
 // Constructor de mapas
@@ -1173,15 +1173,280 @@ function buildJugueteria() {
 }
 
 // ---------------------------------------------------------------------------
+// MAPA 4: Colegio
+// ---------------------------------------------------------------------------
+// Aula: pizarra en la pared oeste (x0) y pupitres mirando hacia ella
+function classroom(b, x0, z0, x1, z1, y, opts = {}) {
+  const zm = (z0 + z1) / 2;
+  b.decor('pizarra', x0 + 0.02, y + 1.55, zm, H);
+  const mesa = b.prop('mesa_profesor', x0 + 1.25, y, zm, H);
+  b.on(mesa, 'caja_tizas', -0.5, -0.1, 0.3); b.on(mesa, opts.mesa || 'libros_pila', 0.2, 0.3);
+  b.prop('silla_escolar', x0 + 0.45, y, zm - 0.2, H);
+  const cosas = ['libro', 'cuaderno', 'estuche', 'bote_lapices', 'manzana', 'cuaderno', 'fiambrera'];
+  for (let x = x0 + 2.4; x <= x1 - 0.9; x += 1.4) {
+    for (let z = z0 + 1.2; z <= z1 - (opts.back ?? 1.6); z += 1.4) {
+      const d = b.prop('pupitre', x, y, z, -H);
+      b.prop('silla_escolar', x + 0.45, y, z + (b.rng() - 0.5) * 0.08, -H + (b.rng() - 0.5) * 0.3);
+      if (b.rng() < 0.75) b.on(d, cosas[Math.floor(b.rng() * cosas.length)], (b.rng() - 0.5) * 0.3, (b.rng() - 0.5) * 0.15, b.rng() * 2);
+      if (b.rng() < 0.3) b.prop('mochila', x + 0.75, y, z + 0.45, -H + (b.rng() - 0.5));
+    }
+  }
+  b.prop('papelera', x1 - 0.3, y, z0 + 0.3);
+  b.wall('reloj_pared', 'o', zm + 2.0, x0 + 0.1, y + 2.2);
+  for (const z of [z0 + 1.5, z1 - 1.5]) b.decor('fluorescente', (x0 + x1) / 2, y + 3.2, z, 0);
+}
+
+// Mesa de trabajo maciza a cierta altura de suelo
+function bench(b, x0, z0, x1, z1, y, h, side = 'mueble', top = 'encimera') {
+  b.box(x0, y, z0, x1, y + h, z1, { py: top, ny: side, px: side, nx: side, pz: side, nz: side });
+}
+
+function buildColegio() {
+  const b = new MapBuilder('colegio');
+  const L0 = 0, L1 = 3.4, TOP = 6.8;
+  b.levels = [L0, L1, TOP];
+  const IN = 'pared_cole', OUT = 'ladrillo', SUELO = 'linoleo';
+  const door = (a, w, y = L0, h = 2.4) => [a, a + w, y, y + h];
+  const win = (a, w, y, s = 1.0, t = 2.4) => [a, a + w, y + s, y + t];
+
+  // ----- Exterior: suelos y valla -----
+  b.floor(-6, -14, 34, -5, 0, 'asfalto', 'tierra');       // aparcamiento
+  b.floor(-6, -5, 34, 0, 0, 'acera', 'tierra');           // acera de la entrada
+  b.floor(-6, 0, 0, 14, 0, 'acera', 'tierra');            // lado oeste
+  b.floor(28, 0, 34, 14, 0, 'acera', 'tierra');           // lado este
+  b.floor(-6, 14, 6, 26, 0, 'cesped', 'tierra');          // patio
+  b.floor(6, 14, 22, 26, 0, 'pista', 'tierra');
+  b.floor(22, 14, 34, 26, 0, 'cesped', 'tierra');
+  perimeter(b, -6, -14, 34, 26, 'valla');
+
+  // ----- Suelos y techos del edificio -----
+  b.floor(0, 0, 28, 9, L0, SUELO, 'tierra');
+  b.floor(0, 9, 12, 14, L0, 'gimnasio', 'tierra');
+  b.floor(12, 9, 28, 14, L0, SUELO, 'tierra');
+  // Primera planta (el gimnasio tiene doble altura; hueco de la escalera en el vestíbulo)
+  b.floor(0, 0, 18.2, 9, L1, SUELO, 'yeso');
+  b.floor(18.2, 1.6, 28, 9, L1, SUELO, 'yeso');
+  b.floor(24.6, 0, 28, 1.6, L1, SUELO, 'yeso');
+  b.floor(12, 9, 28, 14, L1, SUELO, 'yeso');
+  b.floor(0, 0, 28, 14, TOP, 'chapa', 'yeso');           // tejado
+
+  // ----- Paredes exteriores (dos plantas) -----
+  const y0 = -0.2, y1 = TOP - 0.2, ya = L1 - 0.2;   // cada planta lleva su tramo de pared (los huecos no se solapan)
+  b.wallX(0, -0.1, 28.1, y0, ya, OUT, IN, [win(1.5, 5, L0), win(9.5, 7, L0), door(25, 2.6, L0, 2.6)]);
+  b.wallX(0, -0.1, 28.1, ya, y1, OUT, IN, [win(1.5, 6, L1), win(10.5, 6, L1), win(22, 5, L1)]);
+  b.wallX(14, -0.1, 28.1, y0, ya, IN, OUT, [door(8, 2, L0, 2.6), win(21.5, 5, L0)]);
+  b.wallX(14, -0.1, 28.1, ya, y1, IN, OUT, [win(1, 10, L1, 0.8, 2.6), win(13, 6, L1), win(21.5, 5, L1)]);
+  b.wallZ(0, 0, 14, y0, ya, OUT, IN, [win(1.5, 3, L0), door(6.9, 1.4), win(10, 3, L0, 1.2, 2.6)]);
+  b.wallZ(0, 0, 14, ya, y1, OUT, IN, [win(1.5, 3, L1), win(10, 3, L1, 0.8, 2.6)]);
+  b.wallZ(28, 0, 14, y0, ya, IN, OUT, [door(3, 1.4), win(10, 3, L0)]);
+  b.wallZ(28, 0, 14, ya, y1, IN, OUT, [win(2, 3, L1), door(12, 1.4, L1)]);
+
+  // ----- Paredes interiores: planta baja -----
+  const g1 = L1 - 0.2;
+  b.wallX(6, 0.1, 18, L0, g1, IN, IN, [door(3, 1.2), door(10, 1.4), door(15.6, 1.4)]);
+  b.wallZ(8, 0.1, 5.9, L0, g1, IN, IN);
+  b.wallZ(18, 0.1, 5.9, L0, g1, IN, IN, [door(2.4, 1.4)]);
+  b.wallX(9, 0.1, 27.9, L0, g1, IN, IN, [door(4, 2.4, L0, 2.6), door(15, 1.4), door(24.4, 1.2)]);
+  b.wallZ(12, 9.1, 13.9, L0, y1, IN, IN);                  // gimnasio | biblioteca y laboratorio
+  b.wallZ(20, 9.1, 13.9, L0, g1, IN, IN);
+  // ----- Paredes interiores: primera planta -----
+  b.wallX(6, 0.1, 18.2, L1, y1, IN, IN, [door(5, 1.2, L1), door(13, 1.2, L1)]);
+  b.wallZ(9, 0.1, 5.9, L1, y1, IN, IN);
+  b.wallZ(18, 1.7, 5.9, L1, y1, IN, IN, [door(3, 1.2, L1)]);
+  b.wallX(9, 12.1, 27.9, L1, y1, IN, IN, [door(15, 1.4, L1), door(22, 1.4, L1)]);
+  b.wallZ(20, 9.1, 13.9, L1, y1, IN, IN);
+  // Balconada sobre el gimnasio y barandilla del hueco de la escalera
+  b.rail(0.1, 9, 12, 9, L1);
+  b.rail(18.2, 1.6, 24.6, 1.6, L1);
+  // Escalera del vestíbulo (sube hacia el este, pegada a la fachada)
+  b.stairs(18.2, 0.2, 'x+', 1.3, L0, L1);
+  // Escalera de incendios exterior (lado este) con rellano en la puerta de arriba
+  b.stairs(28.3, 12 - 17 * 0.375, 'z+', 1.2, L0, L1, 'chapa');
+  b.box(28.1, L1 - 0.2, 12, 29.9, L1, 14.0, 'chapa');
+  b.rail(29.9, 12, 29.9, 14, L1);
+  b.rail(28.1, 14, 29.9, 14, L1);
+
+  // ----- Aulas -----
+  classroom(b, 0.1, 0.1, 7.9, 5.9, L0, { mesa: 'globo_terraqueo' });               // aula 1
+  classroom(b, 20.1, 9.1, 27.9, 13.9, L0, { back: 1.3 });                          // aula 2
+  classroom(b, 0.1, 0.1, 8.9, 5.9, L1, { mesa: 'monitor' });                        // aula 3
+  classroom(b, 9.1, 0.1, 17.9, 5.9, L1, { mesa: 'globo_terraqueo' });               // aula 4
+  b.wall('estanteria', 'e', 1.6, 7.9, L0); b.fillShelf(b.props.length - 1);
+  b.wall('estanteria', 'e', 1.6, 8.9, L1);
+  b.fillShelf(b.props.length - 1, [{ id: 'bote_pintura' }, null, { id: 'caja_tizas' }]);
+
+  // ----- Comedor -----
+  bench(b, 8.1, 0.5, 8.8, 5.0, L0, 0.9);
+  for (const z of [0.9, 1.5, 2.1]) b.prop('bandeja', 8.45, 0.9, z, H);
+  b.prop('bandeja', 8.45, 0.924, 1.5, H + 0.05);
+  b.prop('olla', 8.45, 0.9, 3.2, H); b.prop('cafetera', 8.45, 0.9, 4.0); b.prop('manzana', 8.4, 0.9, 4.6); b.prop('manzana', 8.55, 0.9, 4.7);
+  for (const [x, z] of [[10.5, 2.0], [14.5, 2.0], [10.5, 4.2], [14.5, 4.2]]) {
+    const t = b.prop('mesa_comedor', x, L0, z);
+    b.chairsAround(t, 'silla_escolar', 2, false);
+    b.on(t, 'bandeja', -0.45, 0.25, 0); b.on(t, 'bandeja', 0.45, -0.25, PI);
+    if (b.rng() < 0.7) b.on(t, 'brick_leche', 0.0, 0.1);
+    b.on(t, b.rng() < 0.5 ? 'fiambrera' : 'manzana', 0.6, 0.25, b.rng() * 3);
+  }
+  b.prop('papelera', 17.6, L0, 0.4); b.prop('contenedor', 12.5, L0, 5.35, PI, 1);
+  for (const x of [11, 15]) b.decor('fluorescente', x, g1, 3, H);
+
+  // ----- Vestíbulo -----
+  bench(b, 19.0, 3.0, 21.0, 3.6, L0, 1.0, 'mueble', 'repisa');
+  for (const [x, t] of [[19.3, 0], [19.8, 1], [20.3, 2], [20.75, 0]]) b.prop('trofeo', x, 1.0, 3.3, 0, t);
+  const conserje = b.prop('mesa_oficina', 24.0, L0, 3.6);
+  b.on(conserje, 'monitor', 0.3, 0, PI); b.on(conserje, 'cuaderno', -0.4, 0.1, 0.3);
+  b.prop('silla_oficina', 24.0, L0, 2.8, 0);
+  b.prop('banco_gimnasio', 27.6, L0, 1.3, H);
+  b.prop('maceta', 27.4, L0, 5.4); b.prop('maceta', 18.6, L0, 5.5); b.prop('extintor', 18.35, L0, 2.2);
+  b.decor('tablon', 27.88, 1.6, 5.0, -H);
+
+  // ----- Pasillos con taquillas -----
+  const fila = (x0, x1, y, lado, zw) => { for (let x = x0 + 0.23; x <= x1 - 0.22; x += 0.47) b.wall('taquilla', lado, x, zw, y); };
+  fila(0.5, 3.9, L0, 'n', 8.9); fila(6.6, 11.9, L0, 'n', 8.9); fila(12.2, 14.8, L0, 'n', 8.9); fila(16.6, 23.9, L0, 'n', 8.9);
+  fila(4.4, 9.8, L0, 's', 6.1); fila(11.6, 14.1, L0, 's', 6.1);
+  fila(12.3, 14.8, L1, 'n', 8.9); fila(16.6, 21.8, L1, 'n', 8.9); fila(23.6, 27.6, L1, 'n', 8.9);
+  fila(0.3, 4.8, L1, 's', 6.1); fila(6.4, 12.8, L1, 's', 6.1); fila(14.4, 17.9, L1, 's', 6.1);
+  b.prop('dispensador_agua', 15.0, L0, 6.35); b.prop('papelera', 17.6, L0, 6.35);
+  b.prop('extintor', 0.4, L0, 6.45); b.prop('papelera', 26.0, L0, 8.5);
+  b.prop('papelera', 0.4, L1, 8.5); b.prop('extintor', 27.6, L1, 6.4);
+  b.prop('banco_gimnasio', 3.0, L1, 8.55, 0);
+  for (const x of [3, 10, 17, 24]) { b.decor('fluorescente', x, g1, 7.5, 0); b.decor('fluorescente', x, y1, 7.5, 0); }
+  b.decor('tablon', 9.0, L0 + 1.6, 6.12, 0);
+  b.decor('tablon', 19.0, L1 + 1.6, 8.88, PI);
+
+  // ----- Gimnasio (doble altura) -----
+  b.prop('colchoneta', 2.2, L0, 12.9); b.prop('colchoneta', 2.25, 0.22, 12.85, 0.04);
+  b.prop('colchoneta', 9.6, L0, 10.6, H + 0.05, 1);
+  b.prop('plinto', 6.0, L0, 11.6);
+  b.prop('banco_gimnasio', 0.45, L0, 11.5, H);
+  b.prop('carro_balones', 10.9, L0, 13.3);
+  for (const [x, z, id] of [[3.5, 10.8, 'balon_baloncesto'], [7.2, 12.9, 'pelota'], [4.6, 13.2, 'balon_baloncesto'], [8.4, 11.9, 'pelota'], [1.5, 10.2, 'pelota']]) b.prop(id, x, L0, z, b.rng() * 6);
+  for (const [x, z] of [[4.2, 12.0], [7.6, 10.2], [10.6, 12.0]]) b.prop('aro', x, L0, z, b.rng() * 3);
+  for (const [x, z] of [[3.0, 10.4], [5.0, 10.4], [7.0, 13.4]]) b.prop('cono_trafico', x, L0, z);
+  b.decor('canasta_pared', 11.9, 0, 11.5, -H);
+  b.decor('canasta_pared', 0.1, 0, 11.5, H);
+  for (const x of [3.6, 4.8, 6.0]) b.decor('espaldera', x, 0, 13.9, PI);
+  for (const x of [3, 9]) b.decor('fluorescente', x, y1, 11.5, H);
+
+  // ----- Biblioteca -----
+  for (let x = 12.75; x < 19.4; x += 1.05) b.fillShelf(b.wall('estanteria', 'n', x, 13.9, L0), b.rng() < 0.3 ? [null, { id: 'globo_terraqueo' }] : []);
+  for (const z of [10.2, 11.25]) b.fillShelf(b.wall('estanteria', 'e', z, 19.9, L0));
+  const lt = b.prop('mesa_comedor', 15.0, L0, 11.6);
+  b.chairsAround(lt, 'silla_escolar', 2, false);
+  b.on(lt, 'libros_pila', -0.5, 0.1, 0.3); b.on(lt, 'libro', 0.3, -0.2, 1.2); b.on(lt, 'cuaderno', 0.5, 0.2, 0.2); b.on(lt, 'globo_terraqueo', -0.1, -0.2);
+  b.prop('carrito_libros', 13.2, L0, 10.0);
+  b.decor('fluorescente', 16, g1, 11.5, 0);
+
+  // ----- Primera planta: vestíbulo de arriba con rincón de pintura -----
+  const art = b.prop('mesa_comedor', 25.6, L1, 4.2);
+  for (const [lx, lz] of [[-0.6, -0.2], [-0.2, 0.25], [0.3, -0.15], [0.65, 0.2]]) b.on(art, 'bote_pintura', lx, lz);
+  b.on(art, 'cuaderno', 0.1, 0.05, 0.4);
+  b.chairsAround(art, 'silla_escolar', 1, false);
+  b.prop('caballete', 20.6, L1, 3.8, 0.3); b.prop('caballete', 22.6, L1, 3.5, -0.2);
+  b.prop('maceta', 27.4, L1, 5.4); b.prop('banco_gimnasio', 27.6, L1, 2.4, H);
+  b.decor('tablon', 27.88, L1 + 1.6, 4.6, -H);
+
+  // ----- Laboratorio -----
+  bench(b, 13.0, 10.4, 18.6, 11.0, L1, 0.9);
+  bench(b, 13.0, 12.2, 18.6, 12.8, L1, 0.9);
+  const labY = L1 + 0.9;
+  b.prop('microscopio', 13.6, labY, 10.7); b.prop('microscopio', 16.0, labY, 10.7, 0.3); b.prop('microscopio', 14.8, labY, 12.5, PI);
+  for (const [x, z] of [[14.3, 10.6], [14.5, 10.85], [17.2, 10.7], [16.2, 12.4], [17.6, 12.6], [13.5, 12.5]]) b.prop('matraz', x, labY, z);
+  b.prop('bote_lapices', 18.2, labY, 10.7); b.prop('cuaderno', 15.4, labY, 12.5, 0.5);
+  for (const x of [13.4, 14.4, 17.6]) b.prop('silla_escolar', x, L1, 10.05, 0);   // hueco libre delante de la puerta
+  for (const x of [13.6, 15.4, 17.2]) b.prop('silla_escolar', x, L1, 11.85, 0);
+  b.prop('esqueleto', 19.4, L1, 13.4, -2.4);
+  b.decor('pizarra', 12.12, L1 + 1.55, 11.6, H);
+  b.decor('fluorescente', 16, y1, 11.5, 0);
+
+  // ----- Sala de profesores -----
+  const pt = b.prop('mesa_comedor', 23.5, L1, 11.8);
+  b.chairsAround(pt, 'silla', 2, false);
+  b.on(pt, 'cafetera', -0.6, 0.1); b.on(pt, 'libros_pila', 0.4, -0.2, 0.4); b.on(pt, 'cuaderno', 0.1, 0.25, 1.4);
+  b.wall('sofa', 'o', 11.5, 20.1, L1);
+  b.wall('archivador', 'n', 20.5, 13.9, L1); b.wall('archivador', 'n', 21.0, 13.9, L1);
+  b.prop('dispensador_agua', 27.6, L1, 9.6);
+  const po = b.prop('mesa_oficina', 25.6, L1, 9.55);
+  b.on(po, 'monitor', 0, 0.05);
+  b.prop('silla_oficina', 25.6, L1, 10.35);
+  b.prop('maceta', 27.4, L1, 10.6);
+  b.decor('fluorescente', 24, y1, 11.5, 0);
+
+  // ----- Fuera: entrada y aparcamiento -----
+  for (const x of [2, 5, 23, 26.5]) car(b, x, -9.6, true, x > 20);
+  for (let x = 0.5; x <= 28; x += 3) b.decor('raya', x, 0, -9.6, 0);
+  b.decor('letrero_cole', 26.3, 3.1, -0.1, PI);
+  b.decor('mastil', 14, 0, -2.6, 0);
+  b.prop('bici_infantil', 19.0, 0, -1.2, H, 0); b.prop('bici_infantil', 19.0, 0, -2.0, H); b.prop('patinete', 20.2, 0, -1.4, 0.3, 2);
+  b.prop('banco_jardin', 6.0, 0, -0.8, PI); b.prop('banco_jardin', 10.5, 0, -0.8, PI);
+  b.prop('papelera', 8.3, 0, -0.6); b.prop('papelera', 22.0, 0, -0.6);
+  b.prop('maceta', 24.4, 0, -0.5); b.prop('maceta', 28.2, 0, -0.5);
+  for (const x of [1, 3, 5, 9, 11]) b.hedge(x, -4.6);
+  b.tree(-4.5, -3.0); b.tree(32.5, -3.2, 'pino'); b.tree(-4.4, -12.4, 'pino'); b.tree(32.4, -12.2);
+  for (const [x, z] of [[-3, -12.8], [31, -12.8], [17, -4.6]]) b.decor('farola', x, 0, z);
+  // Lados del edificio
+  b.prop('contenedor', -2.2, 0, 4.0, H); b.prop('contenedor', -2.2, 0, 11.4, H, 2);
+  b.prop('caja_carton', -1.0, 0, 1.6, 0.3); b.prop('caja_carton', -0.9, 0, 2.2, -0.2); b.prop('cubo', -4.6, 0, 9.4);
+  b.prop('cono_trafico', 31.6, 0, 1.0); b.prop('cono_trafico', 32.2, 0, 1.6);
+  b.prop('banco_jardin', 32.9, 0, 9.0, -H); b.prop('papelera', 32.9, 0, 11.0);
+
+  // ----- Patio -----
+  for (const [z, yaw] of [[15.0, 0], [25.0, PI]]) {
+    b.decor('canasta', 14, 0, z, yaw);
+    const pz = z + (yaw ? 0.6 : -0.6);
+    invisible(b, 13.9, 0, pz - 0.1, 14.1, 3.0, pz + 0.1, true);
+  }
+  b.decor('raya', 14, 0, 20, H, 0, 1);
+  for (const x of [7, 21]) { b.decor('raya', x, 0, 17.3, 0); b.decor('raya', x, 0, 22.7, 0); }
+  b.decor('columpio', 0.5, 0, 21.5, 0);
+  for (const sx of [-1.6, 1.6]) invisible(b, 0.5 + sx - 0.12, 0, 20.7, 0.5 + sx + 0.12, 2.4, 22.3, true);
+  // Arenero
+  b.box(25, 0, 18, 29, 0.25, 22, { py: 'arena', ny: 'repisa', px: 'repisa', nx: 'repisa', pz: 'repisa', nz: 'repisa' });
+  b.prop('cubo_playa', 26.2, 0.25, 19.4, 0.4); b.prop('cubo_playa', 27.8, 0.25, 20.8, 2.0, 1); b.prop('pelota', 26.8, 0.25, 21.0, 0, 2);
+  b.prop('banco_jardin', -3.0, 0, 15.6, 0); b.prop('banco_jardin', 31.0, 0, 15.6, 0);
+  b.prop('banco_gimnasio', 6.6, 0, 20, H); b.prop('banco_gimnasio', 21.4, 0, 20, H);
+  b.prop('balon_baloncesto', 12.0, 0, 18.4); b.prop('balon_baloncesto', 16.2, 0, 22.0); b.prop('pelota', 9.0, 0, 23.6, 0, 1);
+  b.prop('papelera', 5.4, 0, 15.0); b.prop('papelera', 22.6, 0, 15.0);
+  b.prop('mochila', 6.4, 0, 18.3, 0.3); b.prop('mochila', 21.6, 0, 22.4, 2.6, 4);
+  b.prop('dispensador_agua', -0.6, 0, 15.4);
+  b.prop('cono_trafico', 9, 0, 16); b.prop('cono_trafico', 19, 0, 24);
+  b.tree(-4.2, 18.0); b.tree(-4.0, 24.0, 'pino'); b.tree(3.5, 24.6); b.tree(24.2, 24.4, 'pino'); b.tree(32.0, 19.6); b.tree(31.6, 24.2);
+  for (const [x, z] of [[-1.5, 24.8], [26.0, 15.6], [32.8, 15.2], [3.5, 15.4]]) b.decor('arbusto', x, 0, z, b.rng() * 6);
+  for (const [x, z] of [[-3, 21], [2.5, 17.5], [24, 23], [30, 22.5], [33, 18]]) b.decor('flores', x, 0, z, b.rng() * 6);
+
+  return {
+    id: 'colegio',
+    name: 'Colegio',
+    desc: 'Aulas, gimnasio con balconada, comedor, biblioteca, laboratorio y patio.',
+    dark: false,
+    music: 'colegio',
+    indoor: [-0.4, -0.4, 28.4, 14.4],
+    outside: { ground: '#8fd27e', hill: '#a3dc8c' },
+    sky: { top: '#58b4ff', bottom: '#dff3ff', fog: '#d4ecff', fogNear: 60, fogFar: 160 },
+    sun: { color: '#fff3d8', intensity: 1.6, ambient: 1.08 },
+    levels: [L0, L1, TOP],
+    bounds: { min: [-6, -1, -14], max: [34, 12, 26] },
+    spawns: {
+      hunter: [[12, 0, -9], [14, 0, -9], [16, 0, -9], [13, 0, -11.5], [15, 0, -11.5], [14, 0, -7]],
+      prop: [[4, 0, 7.5], [12.5, 0, 3.1], [7.8, 0, 11.25], [17.4, 0, 10.2], [21, 0, 7.5], [21.3, 0, 13.3], [4, L1, 7.5], [26.5, L1, 2.4], [16, L1, 7.5], [14.5, L1, 11.5], [2, 0, 18], [30, 0, 18]],
+    },
+    solids: b.solids,
+    props: b.props,
+    deco: b.deco,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Lista de mapas (orden de red: solo crece por el final)
 // ---------------------------------------------------------------------------
-export const MAP_IDS = ['casa', 'super', 'jugueteria'];
+export const MAP_IDS = ['casa', 'super', 'jugueteria', 'colegio'];
 export const MAP_INFO = {
   casa: { name: 'Casa de la abuela', desc: 'Salón, cocina, baño, dormitorio, desván y jardín.', ready: true },
   super: { name: 'Supermercado', desc: 'Pasillos, cajas, almacén con altillo y aparcamiento.', ready: true },
   jugueteria: { name: 'Juguetería de noche', desc: 'Oscuro, con linterna. Altillo, castillo y trastienda.', ready: true },
+  colegio: { name: 'Colegio', desc: 'Aulas, gimnasio con balconada, comedor, biblioteca, laboratorio y patio.', ready: true },
 };
-const BUILDERS = { casa: buildCasa, super: buildSuper, jugueteria: buildJugueteria };
+const BUILDERS = { casa: buildCasa, super: buildSuper, jugueteria: buildJugueteria, colegio: buildColegio };
 const cache = new Map();
 
 export function getMap(id) {

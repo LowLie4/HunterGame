@@ -197,3 +197,23 @@ test('cada objeto dice en qué mapas aparece', () => {
   }
   for (const [id, mapas] of uso) for (const m of mapas) assert.ok(PROPS[PROP_INDEX[id]].maps.includes(m), `${id} sale en ${m}`);
 });
+
+test('colegio: puertas, escalera del vestíbulo, balconada y escalera de incendios', () => {
+  const m = getMap('colegio');
+  const world = createWorld(mapColliders(m));
+  const pasos = [
+    [[26.3, 0, -1.2], [0, 1]],      // entrada principal
+    [[-1.2, 0, 7.6], [1, 0]],       // puerta oeste del pasillo
+    [[5.2, 0, 7.6], [0, 1]],        // pasillo → gimnasio
+    [[9.0, 0, 12.5], [0, 1]],       // gimnasio → patio
+    [[26.8, 0, 3.7], [1, 0]],       // puerta este del vestíbulo
+    [[26.4, 3.4, 12.7], [1, 0]],    // sala de profesores → escalera de incendios
+    [[15.7, 3.4, 7.6], [0, 1]],     // pasillo de arriba → laboratorio
+  ];
+  for (const [p, d] of pasos) assert.equal(pasoLibre(world, p, d), null, 'paso en ' + p.join(','));
+  for (const [x, y, z] of [[24.9, 3.4, 0.8], [29.0, 3.4, 13.0], [4, 3.4, 7.5]]) {
+    assert.equal(bodyBlocked(world, createBody(x, y + 0.05, z)), false, `bloqueado en ${x},${y},${z}`);
+  }
+  // Desde la balconada se ve el gimnasio: no hay pared por encima de la barandilla
+  assert.equal(bodyBlocked(world, createBody(6, 3.4 + 1.2, 9.0, 0.2, 0.5)), false);
+});

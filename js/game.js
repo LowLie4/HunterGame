@@ -22,7 +22,8 @@ export const RULES = {
   endTime: 20,            // segundos de la tabla de fin de ronda antes de la siguiente
   hunterHp: 100,
   whistleEvery: 30,       // silbido obligatorio
-  whistleCooldown: 5,     // entre silbidos manuales
+  whistleCooldown: 5,     // los silbidos manuales dan puntos como mucho una vez cada 5 s
+  whistleGap: 0.12,       // silbar a mano no tiene espera (solo 0,12 s para no saturar el sonido)
   radarWindow: 60,        // último minuto
   radarEvery: 20,
   radarJitter: 3.5,       // metros de error de la marca del radar
@@ -87,7 +88,7 @@ export function addPlayer(g, info) {
     joinOrder: g.order++, connected: true,
     team: TEAM.NONE, alive: false, hp: 0, maxHp: 0,
     ptype: -1, tint: 0, src: -1, rotLocked: false, anchored: false,
-    weapon: 0, grenades: 0, cdFire: 0, cdDisguise: 0, cdWhistle: 0, whistleTimer: 0,
+    weapon: 0, grenades: 0, cdFire: 0, cdDisguise: 0, cdWhistle: 0, cdWhistleGap: 0, whistleTimer: 0,
     deadTime: 0, stats: freshStats(), total: 0, hunterTurns: 0, lastHunter: -1,
     body: null,
   };
@@ -133,7 +134,7 @@ export function resetForRound(g, p, team, mapPropTypes) {
   p.team = team;
   p.alive = true;
   p.stats = freshStats();
-  p.cdFire = 0; p.cdDisguise = 0; p.cdWhistle = 0; p.deadTime = 0;
+  p.cdFire = 0; p.cdDisguise = 0; p.cdWhistle = 0; p.cdWhistleGap = 0; p.deadTime = 0;
   p.rotLocked = false; p.anchored = false; p.src = -1;
   if (team === TEAM.HUNTER) {
     p.hp = p.maxHp = g.rules.hunterHp;
@@ -216,9 +217,11 @@ export function whistle(g, id, manual) {
   const p = g.players.get(id);
   if (!p || !p.alive || p.team !== TEAM.PROP) return false;
   if (manual) {
-    if (p.cdWhistle > 0) return false;
-    p.cdWhistle = g.rules.whistleCooldown;
-    if (g.phase === PHASE.HUNT) {
+    // Se puede silbar sin parar; los puntos solo cuentan si han pasado 5 s desde el último que puntuó
+    if (p.cdWhistleGap > 0) return false;
+    p.cdWhistleGap = g.rules.whistleGap;
+    if (p.cdWhistle <= 0 && g.phase === PHASE.HUNT) {
+      p.cdWhistle = g.rules.whistleCooldown;
       p.stats.whistles++;
       p.stats.score += g.rules.scoreWhistle;
     }
@@ -277,6 +280,7 @@ export function tick(g, dt) {
     if (p.cdFire > 0) p.cdFire -= dt;
     if (p.cdDisguise > 0) p.cdDisguise -= dt;
     if (p.cdWhistle > 0) p.cdWhistle -= dt;
+    if (p.cdWhistleGap > 0) p.cdWhistleGap -= dt;
     if (!p.alive) p.deadTime += dt;
   }
   if (g.phase === PHASE.LOBBY) return;

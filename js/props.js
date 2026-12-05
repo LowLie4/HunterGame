@@ -1269,11 +1269,194 @@ export const PROPS = [
     box(C.maderaOsc, 0, 0.48, 0, 0.04, 0.3, 0.025),
     box(C.maderaOsc, 0, 0.64, 0, 0.07, 0.06, 0.03),
   ], { mat: 'madera', maps: ['jugueteria'] }),
+
+  // =====================================================================
+  // COLEGIO (del 150 en adelante)
+  // =====================================================================
+  // 150
+  def('pupitre', 'Pupitre', [0.7, 0.74, 0.5], [
+    rbox(C.maderaClara, 0, 0.72, 0, 0.7, 0.04, 0.5, 0.015),
+    box(C.grisOsc, 0, 0.6, 0.02, 0.62, 0.02, 0.4),
+    ...legs(C.azul, 0.7, 0.5, 0.7, 0.035, 0.05),
+    box(C.azul, 0, 0.12, 0.2, 0.6, 0.025, 0.025),
+  ], { mat: 'madera', tints: ['#ffffff', '#ffe0e0', '#e4ffe0', '#fff3c4'], maps: ['colegio'] }),
+  // 151
+  def('silla_escolar', 'Silla de clase', [0.42, 0.82, 0.42], [
+    rbox(C.maderaClara, 0, 0.44, 0.02, 0.4, 0.03, 0.38, 0.012),
+    rbox(C.maderaClara, 0, 0.68, -0.18, 0.4, 0.2, 0.025, 0.012, [-0.08, 0, 0]),
+    ...legs(C.azul, 0.42, 0.42, 0.43, 0.03, 0.04),
+    box(C.azul, -0.17, 0.6, -0.17, 0.03, 0.34, 0.03), box(C.azul, 0.17, 0.6, -0.17, 0.03, 0.34, 0.03),
+  ], { mat: 'madera', tints: ['#ffffff', '#ffd0d0', '#d0ffd8', '#fff0b0'], maps: ['colegio'] }),
+  // 152
+  def('mesa_profesor', 'Mesa del profesor', [1.5, 0.78, 0.75], [
+    rbox(C.madera, 0, 0.76, 0, 1.5, 0.04, 0.75, 0.015),
+    box(C.maderaOsc, 0.48, 0.37, 0, 0.5, 0.74, 0.7),
+    box(C.maderaOsc, -0.7, 0.37, 0, 0.06, 0.74, 0.7),
+    box(C.maderaOsc, -0.1, 0.4, -0.33, 1.2, 0.5, 0.03),
+    ...[0.6, 0.36, 0.12].map((y) => box(C.oro, 0.48, y, 0.355, 0.12, 0.02, 0.02)),
+  ], { mat: 'madera', maps: ['colegio'] }),
+  // 153
+  def('taquilla', 'Taquilla', [0.45, 1.8, 0.5], [
+    rbox(C.azul, 0, 0.9, 0, 0.45, 1.8, 0.5, 0.02),
+    box(C.azulOsc, 0, 0.9, 0.252, 0.38, 1.7, 0.01),
+    ...[1.5, 1.45, 1.4, 0.4, 0.35, 0.3].map((y) => box(C.negro, 0, y, 0.258, 0.26, 0.015, 0.004)),
+    box(C.metal, 0.13, 0.95, 0.262, 0.03, 0.12, 0.02),
+    box(C.blanco, 0, 1.68, 0.258, 0.14, 0.05, 0.004),
+  ], { mat: 'metal', tints: ['#ffffff', '#ff9a9a', '#9be8a8', '#ffe066'], maps: ['colegio'] }),
+  // 154
+  def('estuche', 'Estuche', [0.22, 0.06, 0.08], [
+    rbox(C.blanco, 0, 0.03, 0, 0.22, 0.06, 0.08, 0.025),
+    box(C.negro, 0, 0.061, 0, 0.18, 0.004, 0.008),
+    box(C.oro, 0.08, 0.061, 0, 0.02, 0.008, 0.016),
+  ], { mat: 'tela', tints: TINTES_VIVOS, maps: ['colegio'] }),
+  // 155
+  def('cuaderno', 'Cuaderno', [0.21, 0.03, 0.3], [
+    box(C.blanco, 0, 0.012, 0, 0.21, 0.024, 0.3),
+    box(C.papel, 0.003, 0.012, 0, 0.2, 0.02, 0.29),
+    ...[-0.12, -0.06, 0, 0.06, 0.12].map((z) => tor(C.metal, -0.105, 0.015, z, 0.012, 0.003, [0, H, 0])),
+    box(C.blanco, 0.02, 0.025, 0.05, 0.12, 0.002, 0.06),
+  ], { mat: 'carton', tints: TINTES_VIVOS, maps: ['colegio'] }),
+  // 156
+  def('bote_lapices', 'Bote de lápices', [0.12, 0.24, 0.12], [
+    cyl(C.rojo, 0, 0.06, 0, 0.05, 0.045, 0.12, 12),
+    ...[[0, 0, '#ffd23f'], [0.02, 0.015, '#4a9df8'], [-0.02, 0.01, '#5cc96b'], [0.01, -0.02, '#ff8fc1']].map(([x, z, c], i) => cyl(c, x, 0.16, z, 0.008, 0.008, 0.16, 6, [z * 6, 0, -x * 6])),
+    ...[[0, 0], [0.02, 0.015], [-0.02, 0.01], [0.01, -0.02]].map(([x, z]) => cone(C.beige, x * 1.3, 0.245, z * 1.3, 0.008, 0.02, 6)),
+  ], { mat: 'ceramica', tints: TINTES_SUAVES, maps: ['colegio'] }),
+  // 157
+  def('balon_baloncesto', 'Balón de baloncesto', [0.25, 0.25, 0.25], [
+    sph(C.naranja, 0, 0.125, 0, 0.125),
+    tor(C.negro, 0, 0.125, 0, 0.125, 0.005, [0, 0, 0]),
+    tor(C.negro, 0, 0.125, 0, 0.125, 0.005, [0, H, 0]),
+    tor(C.negro, 0, 0.125, 0, 0.125, 0.005, [H, 0, 0]),
+  ], { mat: 'plastico', maps: ['colegio'] }),
+  // 158
+  def('colchoneta', 'Colchoneta', [1.8, 0.22, 1.0], [
+    rbox(C.azul, 0, 0.11, 0, 1.8, 0.22, 1.0, 0.06),
+    box(C.azulOsc, -0.3, 0.11, 0, 0.02, 0.222, 1.0),
+    box(C.azulOsc, 0.3, 0.11, 0, 0.02, 0.222, 1.0),
+    box(C.blanco, 0.7, 0.18, 0.502, 0.2, 0.06, 0.004),
+  ], { mat: 'tela', tints: ['#ffffff', '#ff9a9a', '#9be8a8'], maps: ['colegio'] }),
+  // 159
+  def('plinto', 'Plinto', [1.2, 1.0, 0.6], [
+    rbox(C.rojo, 0, 0.94, 0, 1.2, 0.12, 0.6, 0.05),
+    box(C.maderaClara, 0, 0.7, 0, 1.12, 0.32, 0.56),
+    box(C.maderaClara, 0, 0.4, 0, 1.16, 0.26, 0.58),
+    box(C.maderaClara, 0, 0.14, 0, 1.2, 0.26, 0.6),
+    ...[0.86, 0.55, 0.28].map((y) => box(C.madera, 0, y, 0.3, 1.1, 0.02, 0.01)),
+  ], { mat: 'madera', maps: ['colegio'] }),
+  // 160
+  def('aro', 'Aro de gimnasia', [0.8, 0.06, 0.8], [
+    tor(C.rojo, 0, 0.025, 0, 0.37, 0.022, [H, 0, 0]),
+    box(C.blanco, 0.37, 0.025, 0, 0.05, 0.048, 0.05),
+    box(C.blanco, -0.37, 0.025, 0, 0.05, 0.048, 0.05),
+  ], { mat: 'plastico', tints: ['#ffffff', '#4a9df8', '#5cc96b', '#ffd23f'], maps: ['colegio'] }),
+  // 161
+  def('banco_gimnasio', 'Banco de gimnasio', [2.0, 0.4, 0.3], [
+    rbox(C.maderaClara, 0, 0.37, 0, 2.0, 0.06, 0.3, 0.02),
+    box(C.madera, -0.8, 0.17, 0, 0.06, 0.34, 0.26), box(C.madera, 0.8, 0.17, 0, 0.06, 0.34, 0.26),
+    box(C.madera, 0, 0.08, 0, 1.6, 0.06, 0.08),
+  ], { mat: 'madera', maps: ['colegio'] }),
+  // 162
+  def('carro_balones', 'Carro de balones', [0.8, 0.95, 0.55], [
+    box(C.metal, 0, 0.12, 0, 0.78, 0.03, 0.52),
+    ...[[-0.37, -0.24], [0.37, -0.24], [-0.37, 0.24], [0.37, 0.24]].map(([x, z]) => box(C.metal, x, 0.5, z, 0.03, 0.8, 0.03)),
+    box(C.metal, 0, 0.9, 0.24, 0.78, 0.03, 0.03), box(C.metal, 0, 0.9, -0.24, 0.78, 0.03, 0.03),
+    box(C.metal, 0, 0.5, 0.24, 0.78, 0.02, 0.02), box(C.metal, 0, 0.5, -0.24, 0.78, 0.02, 0.02),
+    ...[[-0.2, -0.1, '#ff9a3c'], [0.18, 0.08, '#ef4b4b'], [0, -0.08, '#4a9df8'], [-0.15, 0.12, '#ffd23f'], [0.2, -0.12, '#5cc96b'], [0, 0.1, '#ff9a3c']].map(([x, z, c], i) => sph(c, x, 0.26 + (i > 3 ? 0.22 : 0), z, 0.12)),
+    ...[[-0.33, -0.2], [0.33, -0.2], [-0.33, 0.2], [0.33, 0.2]].map(([x, z]) => cyl(C.negro, x, 0.04, z, 0.04, 0.04, 0.03, 8, [0, 0, H])),
+  ], { mat: 'metal', hit: [[0, 0.5, 0, 0.4, 0.45, 0.27]], maps: ['colegio'] }),
+  // 163
+  def('bandeja', 'Bandeja de comida', [0.46, 0.1, 0.32], [
+    rbox(C.celeste, 0, 0.012, 0, 0.46, 0.024, 0.32, 0.01),
+    box(C.azul, 0, 0.026, -0.08, 0.42, 0.006, 0.006),
+    cyl(C.blanco, -0.1, 0.035, 0.04, 0.09, 0.08, 0.03, 14),
+    sph(C.amarillo, -0.12, 0.05, 0.04, 0.04, [1.3, 0.4, 1]), sph(C.rojo, -0.06, 0.05, 0.06, 0.025),
+    cyl(C.blanco, 0.12, 0.05, 0.06, 0.035, 0.03, 0.06, 10),
+    box(C.verde, 0.14, 0.03, -0.1, 0.1, 0.03, 0.06),
+  ], { mat: 'plastico', maps: ['colegio'] }),
+  // 164
+  def('fiambrera', 'Fiambrera', [0.24, 0.1, 0.16], [
+    rbox(C.blanco, 0, 0.04, 0, 0.24, 0.08, 0.16, 0.02),
+    rbox(C.blanco, 0, 0.085, 0, 0.245, 0.02, 0.165, 0.008),
+    box(C.blanco, 0, 0.08, 0.084, 0.06, 0.02, 0.01),
+  ], { mat: 'plastico', tints: TINTES_VIVOS, maps: ['colegio'] }),
+  // 165
+  def('manzana', 'Manzana', [0.09, 0.11, 0.09], [
+    sph(C.rojo, 0, 0.045, 0, 0.045, [1, 0.95, 1]),
+    cyl(C.marron, 0, 0.095, 0, 0.004, 0.004, 0.025, 4),
+    sph(C.verde, 0.012, 0.1, 0, 0.012, [1.4, 0.4, 0.8]),
+  ], { mat: 'tela', tints: ['#ffffff', '#ffffff', '#c8ff8a', '#ffe066'], maps: ['colegio'] }),
+  // 166
+  def('trofeo', 'Trofeo', [0.2, 0.36, 0.2], [
+    box(C.maderaOsc, 0, 0.04, 0, 0.16, 0.08, 0.16),
+    cyl(C.oro, 0, 0.12, 0, 0.02, 0.05, 0.08, 10),
+    cyl(C.oro, 0, 0.25, 0, 0.08, 0.035, 0.18, 14),
+    tor(C.oro, -0.085, 0.27, 0, 0.035, 0.01), tor(C.oro, 0.085, 0.27, 0, 0.035, 0.01),
+  ], { mat: 'metal', tints: ['#ffffff', '#e8eef5', '#ffb877'], maps: ['colegio'] }),
+  // 167
+  def('microscopio', 'Microscopio', [0.18, 0.36, 0.24], [
+    rbox(C.blanco, 0, 0.02, 0, 0.16, 0.04, 0.22, 0.015),
+    box(C.blanco, 0, 0.17, -0.08, 0.05, 0.26, 0.05),
+    box(C.negro, 0, 0.12, 0.02, 0.12, 0.015, 0.1),
+    cyl(C.negro, 0, 0.25, 0.0, 0.025, 0.025, 0.16, 10, [-0.4, 0, 0]),
+    cyl(C.grisOsc, 0, 0.33, -0.03, 0.02, 0.02, 0.05, 8, [-0.4, 0, 0]),
+    cyl(C.metal, 0.04, 0.17, -0.08, 0.025, 0.025, 0.02, 10, [0, 0, H]),
+  ], { mat: 'metal', maps: ['colegio'] }),
+  // 168
+  def('matraz', 'Matraz', [0.14, 0.24, 0.14], [
+    { ...cone('#9be8a8', 0, 0.06, 0, 0.065, 0.12, 14), e: 0.4 },
+    cyl('#e0f4ff', 0, 0.17, 0, 0.018, 0.022, 0.1, 10),
+    cyl(C.marron, 0, 0.225, 0, 0.02, 0.02, 0.03, 8),
+  ], { mat: 'cristal', tints: ['#ffffff', '#ffc0e0', '#c0d8ff', '#fff0a0'], maps: ['colegio'] }),
+  // 169
+  def('esqueleto', 'Esqueleto de clase', [0.56, 1.78, 0.4], [
+    cyl(C.grisOsc, 0, 0.02, 0, 0.18, 0.2, 0.04, 12),
+    cyl(C.metal, 0, 0.5, -0.12, 0.012, 0.012, 0.95, 6),
+    sph(C.blanco, 0, 1.62, 0, 0.11, [0.9, 1.05, 1]),
+    sph(C.negro, -0.04, 1.64, 0.085, 0.02), sph(C.negro, 0.04, 1.64, 0.085, 0.02),
+    cyl(C.blanco, 0, 1.25, 0, 0.025, 0.025, 0.4, 6),
+    ...[1.38, 1.3, 1.22, 1.14].map((y, i) => tor(C.blanco, 0, y, 0, 0.12 - i * 0.012, 0.012, [H, 0, 0])),
+    sph(C.blanco, 0, 0.98, 0, 0.12, [1.2, 0.5, 0.8]),
+    cyl(C.blanco, -0.08, 0.52, 0, 0.02, 0.02, 0.86, 6), cyl(C.blanco, 0.08, 0.52, 0, 0.02, 0.02, 0.86, 6),
+    cyl(C.blanco, -0.2, 1.2, 0, 0.018, 0.018, 0.6, 6, [0, 0, 0.2]), cyl(C.blanco, 0.2, 1.2, 0, 0.018, 0.018, 0.6, 6, [0, 0, -0.2]),
+  ], { mat: 'plastico', unique: true, hit: [[0, 0.9, 0, 0.2, 0.9, 0.15]], maps: ['colegio'] }),
+  // 170
+  def('carrito_libros', 'Carrito de libros', [0.9, 1.0, 0.45], [
+    box(C.madera, 0, 0.12, 0, 0.88, 0.04, 0.44), box(C.madera, 0, 0.55, 0, 0.88, 0.04, 0.44),
+    box(C.madera, -0.42, 0.55, 0, 0.04, 0.85, 0.44), box(C.madera, 0.42, 0.55, 0, 0.04, 0.85, 0.44),
+    ...[-0.3, -0.22, -0.14, -0.04, 0.05, 0.14, 0.26].map((x, i) => box(['#ef4b4b', '#4a9df8', '#5cc96b', '#ffd23f', '#9b6bf2', '#ff9a3c', '#7fe0c0'][i], x, 0.29, 0, 0.06, 0.28 - (i % 3) * 0.03, 0.3)),
+    ...[-0.32, -0.2, -0.1, 0.02, 0.12, 0.24].map((x, i) => box(['#9b6bf2', '#ffd23f', '#ef4b4b', '#4a9df8', '#5cc96b', '#ff8fc1'][i], x, 0.71, 0, 0.07, 0.27 - (i % 2) * 0.04, 0.3)),
+    ...[[-0.36, -0.18], [0.36, -0.18], [-0.36, 0.18], [0.36, 0.18]].map(([x, z]) => cyl(C.negro, x, 0.05, z, 0.05, 0.05, 0.03, 8, [0, 0, H])),
+  ], { mat: 'madera', maps: ['colegio'] }),
+  // 171
+  def('caja_tizas', 'Caja de tizas', [0.14, 0.06, 0.1], [
+    box(C.amarillo, 0, 0.02, 0, 0.14, 0.04, 0.1),
+    ...[-0.04, -0.013, 0.013, 0.04].map((x, i) => cyl(['#ffffff', '#ff8fc1', '#9fd8ff', '#ffd23f'][i], x, 0.045, 0, 0.01, 0.01, 0.09, 6, [H, 0, 0])),
+  ], { mat: 'carton', maps: ['colegio'] }),
+  // 172
+  def('caballete', 'Caballete de pintura', [0.7, 1.6, 0.6], [
+    box(C.maderaClara, -0.25, 0.75, 0.05, 0.04, 1.5, 0.04, [0.12, 0, 0.12]),
+    box(C.maderaClara, 0.25, 0.75, 0.05, 0.04, 1.5, 0.04, [0.12, 0, -0.12]),
+    box(C.maderaClara, 0, 0.7, -0.2, 0.04, 1.4, 0.04, [-0.28, 0, 0]),
+    box(C.maderaClara, 0, 0.62, 0.11, 0.62, 0.04, 0.08),
+    box(C.blanco, 0, 1.02, 0.08, 0.6, 0.6, 0.02, [0.12, 0, 0]),
+    sph(C.rojo, -0.1, 1.08, 0.095, 0.06, [1, 1, 0.1], [0.12, 0, 0]),
+    sph(C.azul, 0.1, 0.96, 0.09, 0.08, [1.3, 0.6, 0.1], [0.12, 0, 0]),
+    sph(C.amarillo, 0.15, 1.18, 0.1, 0.04, [1, 1, 0.1], [0.12, 0, 0]),
+  ], { mat: 'madera', maps: ['colegio'] }),
+  // 173
+  def('bote_pintura', 'Bote de témpera', [0.12, 0.16, 0.12], [
+    cyl(C.blanco, 0, 0.065, 0, 0.055, 0.055, 0.13, 12),
+    cyl(C.rojo, 0, 0.14, 0, 0.045, 0.05, 0.03, 12),
+    cyl(C.rojo, 0, 0.07, 0, 0.0555, 0.0555, 0.05, 12),
+  ], { mat: 'plastico', tints: TINTES_VIVOS, maps: ['colegio'] }),
 ];
 
-// Índices por id de texto
 // Objetos que también aparecen en otros mapas (la etiqueta «maps» es informativa: no viaja por la red)
 const TAMBIEN = {
+  colegio: ['globo_terraqueo', 'libro', 'papelera', 'reloj_pared', 'libros_pila', 'mochila', 'monitor', 'estanteria', 'olla', 'cafetera',
+    'mesa_comedor', 'brick_leche', 'contenedor', 'mesa_oficina', 'silla_oficina', 'maceta', 'extintor', 'dispensador_agua', 'pelota',
+    'cono_trafico', 'silla', 'sofa', 'archivador', 'bici_infantil', 'patinete', 'banco_jardin', 'caja_carton', 'cubo', 'cubo_playa'],
   super: ['maceta', 'libros_pila', 'cubo', 'caja_carton', 'papelera', 'galletero', 'banco_jardin', 'cafetera', 'botella_leche', 'tarro'],
   jugueteria: ['maceta', 'muneca', 'gato_peluche', 'cubo', 'caja_carton', 'baul', 'caballito', 'papelera', 'banco_jardin', 'patito',
     'palet', 'palet_cajas', 'cubo_fregona', 'carretilla_mano', 'cono_trafico', 'contenedor'],
@@ -1282,6 +1465,7 @@ for (const [mapa, ids] of Object.entries(TAMBIEN)) {
   for (const id of ids) { const d = PROPS.find((p) => p.id === id); if (d && !d.maps.includes(mapa)) d.maps.push(mapa); }
 }
 
+// Índices por id de texto
 export const PROP_INDEX = Object.fromEntries(PROPS.map((p, i) => [p.id, i]));
 export const propById = (id) => PROPS[PROP_INDEX[id]];
 

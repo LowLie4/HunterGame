@@ -3,8 +3,8 @@
 Juego de escondite en 3D para el navegador: un equipo se disfraza de objetos del escenario y el otro
 tiene que encontrarlos. Estilo de juguete *low-poly*, todo el arte y el sonido se generan por código.
 
-> Estado: **fase 3 (tres mapas)**. Modo de práctica y salas multijugador con código en la Casa de la abuela,
-> el Supermercado y la Juguetería de noche.
+> Estado: **fase 4 (cuatro mapas)**. Modo de práctica y salas multijugador con código en la Casa de la abuela,
+> el Supermercado, la Juguetería de noche y el Colegio.
 
 ## Cómo jugar
 
@@ -47,7 +47,7 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
   pasan a ser los de ese objeto (los grandes aguantan más, pero se ven más). Pueden bloquear el giro (**R**)
   para quedarse mirando a la pared y pegarse al suelo (**F**). Tienen **doble salto** (pulsar otra vez en el aire)
   para llegar a escondites altos, pero hace ruido. Cada 30 s sueltan un silbido obligatorio;
-  silbar a mano (**Q**) da puntos. Los silbidos suenan más bajos y apagados a través de paredes y suelos,
+  silbar a mano (**Q**) se puede repetir sin esperar, pero solo da puntos una vez cada 5 s. Los silbidos suenan más bajos y apagados a través de paredes y suelos,
   así se distingue si vienen de otra sala o de otro piso.
 - **Cazadores**: pistola de agua o lanzabolas de pintura (con dispersión leve) y una granada de pintura
   por ronda. **Disparar a un objeto que no es un jugador les quita vida.**
@@ -95,6 +95,9 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
 3. **Juguetería de noche**: mapa **oscuro** que se juega con linterna (`L`). Calle con farolas, escaparates por los
    que se puede saltar, castillo de juegos, piscina de bolas, altillo alrededor de un hueco central con dos
    escaleras y trastienda con salida al callejón. Algunos juguetes brillan.
+4. **Colegio**: dos plantas con aulas, comedor, biblioteca, laboratorio y sala de profesores; gimnasio de doble
+   altura con balconada en el piso de arriba; escalera en el vestíbulo y escalera de incendios por fuera;
+   aparcamiento delante y patio con pista, areneros y columpios detrás.
 
 Cada mapa tiene su propia música (generada con Web Audio) y más de 40 tipos de objetos en los que transformarse.
 
@@ -194,7 +197,7 @@ Para probarlo a mano en un mismo ordenador sin internet, abre dos pestañas con 
 dirección (por ejemplo <http://localhost:8000/?red=local>), crea la sala en una y únete en la otra.
 
 Capturas de un mapa desde cámaras fijas para comparar la calidad gráfica (`baja`, `media` o `alta`;
-el tercer argumento es el mapa: `casa`, `super` o `jugueteria`):
+el tercer argumento es el mapa: `casa`, `super`, `jugueteria` o `colegio`):
 
 ```bash
 node tools/vistas.mjs alta tools/capturas/vistas super

@@ -15,6 +15,7 @@ const ROUGH = {
   ladrillo: 0.9, hollin: 1, encimera: 0.3, mueble: 0.4, tejado: 0.6, contraventana: 0.6,
   terrazo: 0.25, pared_super: 0.6, chapa: 0.4, chapa_blanca: 0.35, hormigon: 0.9, asfalto: 0.95,
   suelo_juguetes: 0.35, pared_noche: 0.8, fachada_tienda: 0.6, acera: 0.85, cinta: 0.7,
+  linoleo: 0.3, pared_cole: 0.75, gimnasio: 0.32, pista: 0.9, arena: 1,
 };
 
 // Metros que ocupa una repetición de cada textura
@@ -26,6 +27,7 @@ const SCALE = {
   madera_vieja: 2, tejado: 1.6, nada: 1, rodapie: 1, fachada2: 2.5, contraventana: 1.2,
   terrazo: 2.4, pared_super: 2, chapa: 1.6, chapa_blanca: 1.2, hormigon: 3, asfalto: 4,
   suelo_juguetes: 2, pared_noche: 2, fachada_tienda: 2, acera: 1.2, cinta: 1,
+  linoleo: 1.6, pared_cole: 2, gimnasio: 2.4, pista: 3, arena: 2,
 };
 
 function ctx2d(size) {
@@ -287,6 +289,34 @@ const DRAW = {
   acera: (g, rng) => {
     tiles(g, 4, '#d9d4cc', '#cfc9c0', '#a9a39a', 3);
     speckle(g, rng, 500, ['#bdb6ac', '#e8e3db'], 1, 2.5, 0.4);
+  },
+  // ----- Colegio -----
+  // Linóleo de baldosas crema y verde menta
+  linoleo: (g, rng) => {
+    tiles(g, 4, '#f6efdc', '#cdeedd', '#d9d2bf', 2);
+    speckle(g, rng, 500, ['#e2dac4', '#ffffff'], 1, 2.5, 0.3);
+  },
+  // Pared de colegio: crema arriba y zócalo azul abajo
+  pared_cole: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#fff4dc'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 200, ['#f3e6c8', '#ffffff'], 2, 5, 0.35);
+    g.fillStyle = '#7fb5f5'; g.fillRect(0, S * 0.78, S, S * 0.22);
+    g.fillStyle = '#4a9df8'; g.fillRect(0, S * 0.76, S, S * 0.025);
+  },
+  // Parqué claro del gimnasio con una línea de pista
+  gimnasio: (g, rng) => {
+    planks(g, rng, '#f0c88f', '#b88a55', '#fff0d0', 8, true, false);
+    g.fillStyle = '#ef4b4b'; g.globalAlpha = 0.8; g.fillRect(0, TEX_SIZE * 0.48, TEX_SIZE, 6); g.globalAlpha = 1;
+  },
+  // Pista de goma verde
+  pista: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#4fae7a'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 1500, ['#3f9a68', '#62c08c', '#468f66'], 1, 2.5, 0.5);
+  },
+  // Arena del arenero
+  arena: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#f2d79a'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 1800, ['#e3c27d', '#fbe6b8', '#d8b56e'], 1, 2.5, 0.55);
   },
 };
 
