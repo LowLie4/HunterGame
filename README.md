@@ -32,6 +32,7 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
     tabla de la ronda. Después se vuelve a la sala con los puntos acumulados. Aproximadamente 1 cazador
     por cada 2-3 objetos, rotando para que todos lo sean.
   - Si te eliminan, o entras con la ronda empezada, miras la partida desde otro jugador (clic para cambiar).
+  - Si el anfitrión cambia de pestaña o minimiza el navegador, la partida sigue para todos.
   - Si se va un invitado la partida sigue y puede volver con el mismo código (conserva sus puntos).
     Si se va el anfitrión, la sala se cierra para todos con un aviso.
   - **Si al unirte sale que no se puede conectar** (la sala existe pero los ordenadores no se hablan, típico
@@ -181,6 +182,12 @@ Comprobación del multijugador con dos pestañas que se hablan sin internet (tra
 
 ```bash
 node tools/check-online.mjs tools/capturas 60
+```
+
+Comprobación de que la partida sigue con la pestaña del anfitrión oculta (el argumento son los segundos):
+
+```bash
+node tools/check-fondo.mjs 15
 ```
 
 Para probarlo a mano en un mismo ordenador sin internet, abre dos pestañas con `?red=local` en la

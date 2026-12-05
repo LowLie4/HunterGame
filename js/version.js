@@ -1,8 +1,17 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.3.2';
+export const VERSION = '0.3.3';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.3.3',
+    date: '2026-12-05',
+    title: 'La partida no se para si el anfitrión cambia de pestaña',
+    items: [
+      'Arreglado: si el anfitrión cambiaba de pestaña o minimizaba el navegador, la partida se paraba para todos y los invitados acababan desconectados. Ahora sigue en segundo plano.',
+      'Al silbar ya no salen notas musicales flotando: delataban demasiado dónde estaba el objeto. El silbido se sigue oyendo igual.',
+    ],
+  },
   {
     version: '0.3.2',
     date: '2026-12-05',

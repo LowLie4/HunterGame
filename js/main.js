@@ -73,6 +73,8 @@ function boot() {
   window.addEventListener('pagehide', () => { if (session?.host) session.host.close(); if (session?.guest) session.guest.leave(); });
   input.on(onAction);
   requestAnimationFrame(frame);
+  startBackgroundClock();
+  setInterval(backgroundTick, 250);  // por si el Worker no está disponible
   // Gancho para pruebas automáticas en el navegador (herramienta de desarrollo)
   window.__escondecosas = { get session() { return session; }, renderer, view, startPractice, input, audio, setDebugCam: (c) => { debugCam = c; }, createRoom, joinWithCode, leaveOnline, sendChat };
 }
@@ -520,25 +522,53 @@ function frame(now) {
       view.yaw += look.yaw;
       view.pitch = Math.max(-1.45, Math.min(1.45, view.pitch + look.pitch));
     }
-    if (session.guest) session.guest.frame(dt);
-    // La práctica se para en pausa; en línea la partida sigue (el anfitrión simula para todos)
-    if (session && !(session.practice && session.paused)) {
-      acc += dt;
-      let n = 0;
-      while (session && acc >= DT && n < 6) { tick(); acc -= DT; n++; }
-      if (n >= 6) acc = 0;
-      alpha = acc / DT;
-    }
-    if (session?.guest) handleEvents(session.guest.takeEvents());
-    if (isOnline()) {
-      syncPhase();
-      roomRefresh -= dt;
-      if (roomRefresh <= 0 && session.sim.game.phase === PHASE.LOBBY) { roomRefresh = 0.5; refreshRoom(false); }
-    }
+    simulate(dt, 6);
   } else {
     input.look(dt);
   }
   draw(dt);
+}
+
+// Avanza la partida (pasos fijos de 60 Hz) y la red. Lo llama el bucle de dibujo y, con la pestaña
+// oculta o minimizada, el reloj de fondo (el navegador deja de dibujar, pero la partida en línea
+// tiene que seguir: si no, el anfitrión la pararía para todos y los invitados se desconectarían).
+function simulate(dt, maxSteps) {
+  if (!session) return;
+  if (session.guest) session.guest.frame(dt);
+  // La práctica se para en pausa; en línea la partida sigue (el anfitrión simula para todos)
+  if (session && !(session.practice && session.paused)) {
+    acc += dt;
+    let n = 0;
+    while (session && acc >= DT && n < maxSteps) { tick(); acc -= DT; n++; }
+    if (n >= maxSteps) acc = 0;
+    alpha = acc / DT;
+  }
+  if (session?.guest) handleEvents(session.guest.takeEvents());
+  if (isOnline()) {
+    syncPhase();
+    roomRefresh -= dt;
+    if (roomRefresh <= 0 && session.sim.game.phase === PHASE.LOBBY) { roomRefresh = 0.5; refreshRoom(false); }
+  }
+}
+
+// Reloj de fondo: un Worker (sus temporizadores no se frenan con la pestaña oculta) avisa cada 20 ms.
+// Solo se usa con la pestaña oculta y en una partida en línea; con la pestaña visible manda el dibujo.
+function startBackgroundClock() {
+  let worker;
+  try {
+    const src = 'setInterval(() => postMessage(0), 20);';
+    worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  } catch {
+    return; // sin Workers: queda el temporizador normal de abajo
+  }
+  worker.onmessage = backgroundTick;
+}
+function backgroundTick() {
+  if (!document.hidden || !session || !isOnline()) return;
+  const now = performance.now();
+  const dt = Math.min(0.5, (now - lastTime) / 1000);
+  lastTime = now;
+  simulate(dt, 30);
 }
 
 function tick() {
@@ -767,7 +797,6 @@ function handleEvents(evs) {
         // Paredes y suelos de por medio lo apagan: así se nota si está en otra sala o en otro piso
         const m = !mine && pos ? soundThrough(sim.map, renderer.camera.position.toArray(), [pos[0], pos[1] + 0.3, pos[2]]) : { vol: 1, cutoff: 0 };
         audio.play(WHISTLES[e.s], { pos: mine ? null : pos, vol: mine ? 0.6 : 1.4 * m.vol, ref: 4, cutoff: m.cutoff });
-        if (pos) renderer.notes(pos);
         if (mine && !e.m) UI.toast('¡Silbido obligatorio!', 'blue');
         break;
       }
