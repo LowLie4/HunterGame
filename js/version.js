@@ -1,8 +1,17 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.5.0';
+export const VERSION = '0.5.1';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.5.1',
+    date: '2026-12-05',
+    title: 'Marcador a la derecha y pistas para los cazadores',
+    items: [
+      'Durante la ronda se ven a la derecha los puntos de todos los jugadores.',
+      'Los objetos suman puntos cuando tienen un cazador a menos de 8 m (más cuanto más cerca), pero solo si están en la misma planta y sin paredes de por medio. Al subir los puntos de alguien sale un ▲ verde, así el cazador sabe que hay alguien cerca.',
+    ],
+  },
   {
     version: '0.5.0',
     date: '2026-12-05',

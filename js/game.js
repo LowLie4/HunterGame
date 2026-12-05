@@ -35,6 +35,8 @@ export const RULES = {
   scorePerSecond: 1,
   scoreWhistle: 8,
   scorePropWin: 50,
+  nearRadius: 8,          // un objeto con un cazador a menos de 8 m (misma planta, sin paredes) suma puntos…
+  nearScore: 4,           // …hasta 4 por segundo cuanto más cerca (así el cazador ve subir el marcador: «caliente»)
 };
 
 // Armas (lista de red: solo crece por el final)
@@ -71,7 +73,7 @@ export function createGame(opts = {}) {
 function emit(g, e) { g.events.push(e); }
 
 function freshStats() {
-  return { found: 0, shots: 0, hits: 0, whistles: 0, survived: 0, score: 0 };
+  return { found: 0, shots: 0, hits: 0, whistles: 0, survived: 0, score: 0, near: 0, nearAcc: 0 };
 }
 
 export function addPlayer(g, info) {
@@ -359,6 +361,21 @@ export function endRound(g, winner) {
   g.lastRoundTable = table;
   setPhase(g, PHASE.END, g.rules.endTime);
   emit(g, { e: EV.ROUND_END, winner, table });
+}
+
+// Puntos por aguantar con un cazador cerca. dist: distancia al cazador más cercano que lo ve
+// (misma planta y sin paredes de por medio; eso lo decide sim.js). Devuelve los puntos sumados.
+export function nearScore(g, id, dist, dt) {
+  const p = g.players.get(id);
+  if (!p || g.phase !== PHASE.HUNT || !p.alive || p.team !== TEAM.PROP) return 0;
+  const r = g.rules.nearRadius;
+  if (!(dist <= r)) return 0;
+  p.stats.near += dt;
+  p.stats.nearAcc += g.rules.nearScore * Math.max(0.25, 1 - dist / r) * dt;
+  const whole = Math.floor(p.stats.nearAcc);
+  p.stats.nearAcc -= whole;
+  p.stats.score += whole;
+  return whole;
 }
 
 // En la tabla de fin de ronda: un jugador pide volver ya a la sala. Si lo pide el anfitrión

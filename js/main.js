@@ -919,8 +919,33 @@ function updateLobbyButton(g) {
   btn.disabled = !session.host && !!(me && me.lobbyVote);
 }
 
+// Marcador fijo a la derecha durante la ronda: puntos de todos (total + esta ronda).
+// Si los puntos de alguien suben, sale un ▲ verde un momento: así el cazador nota que está cerca de alguien.
+const boardLast = new Map();   // id -> { pts, until }
+let boardAt = 0;
+function renderBoard(g) {
+  const now = performance.now();
+  const round = (p) => (session.guest ? p.netScore ?? 0 : p.stats.score);
+  const list = [...g.players.values()].filter((p) => p.connected && p.team !== TEAM.NONE);
+  for (const p of list) {
+    const pts = p.total + round(p);
+    const l = boardLast.get(p.id);
+    if (!l) boardLast.set(p.id, { pts, until: 0 });
+    else if (pts > l.pts) { l.until = now + 1500; l.pts = pts; } else l.pts = pts;
+  }
+  list.sort((a, b) => (b.total + round(b)) - (a.total + round(a)));
+  UI.setHTML('#board', '<h3>Puntos</h3>' + list.map((p) => {
+    const cls = [p.id === session.localId ? 'me' : '', !p.alive ? 'out' : '', boardLast.get(p.id).until > now ? 'rising' : ''].join(' ');
+    return `<div class="row-b ${cls}">${teamIcon(p.team)}<span class="nm">${UI.esc(p.name)}</span><span class="up">▲</span><b>${p.total + round(p)}</b></div>`;
+  }).join(''));
+}
+
 function updateHud(sim, me, spec, specName) {
   const g = sim.game;
+  const showBoard = !session.practice && (g.phase === PHASE.HIDE || g.phase === PHASE.HUNT) && !scoresOpen;
+  UI.toggle('#board', 'hidden', !showBoard);
+  if (showBoard) { const t = performance.now(); if (t - boardAt > 200) { boardAt = t; renderBoard(g); } }
+  else boardLast.clear();
   if (settings.fps) UI.setText('#debug', `${fpsMeter.fps} FPS · ${renderer.drawCalls} llamadas · ${(renderer.triangles / 1000).toFixed(0)}k triángulos`);
   if (scoresOpen) { scoresTimer -= 1 / 60; if (scoresTimer <= 0) { scoresTimer = 0.25; renderScores(); } }
   if (g.phase === PHASE.END) { UI.setText('#results-next', `Volvéis a la sala en ${Math.ceil(g.timer)} s`); updateLobbyButton(g); }

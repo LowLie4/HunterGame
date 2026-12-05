@@ -255,3 +255,18 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--green); }
 }
 #results-box .results-actions { margin-top: .6rem; }
 #results-box .results-actions .btn { pointer-events: auto; }
+
+/* Marcador fijo a la derecha: los puntos de todos. Un ▲ verde avisa de que alguien acaba de sumar. */
+#board { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); min-width: 210px; max-width: 30vw; padding: 8px 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#board h3 { margin: 0 0 4px; font-size: .8rem; opacity: .7; text-transform: uppercase; letter-spacing: .05em; }
+#board .row-b { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 8px; font-size: .95rem; }
+#board .row-b.me { background: #fff3c4; }
+#board .row-b.out { opacity: .45; }
+#board .row-b .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#board .row-b svg { width: 1.2em; height: 1.2em; }
+#board .row-b .hunter { color: var(--red); }
+#board .row-b .prop { color: var(--yellow-d); }
+#board .row-b .up { color: var(--green-d, #2e9e5b); width: 1em; text-align: center; visibility: hidden; }
+#board .row-b.rising .up { visibility: visible; animation: subir .5s ease-out infinite alternate; }
+#board .row-b.rising b { color: var(--green-d, #2e9e5b); }
+@keyframes subir { from { transform: translateY(2px); } to { transform: translateY(-2px); } }

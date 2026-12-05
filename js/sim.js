@@ -2,7 +2,7 @@
 // aplica controles, mueve cuerpos, resuelve disparos, granadas y disfraces. Sin Three.js ni DOM.
 
 import { DT, createWorld, createBody, stepBody, bodyBlocked, raycastWorld, rayOBB, rotatedHalf, setRefEnabled, GRAVITY } from './physics.js';
-import { getMap, mapColliders } from './maps.js';
+import { getMap, mapColliders, levelAt } from './maps.js';
 import { PROPS, propBodySize } from './props.js';
 import * as G from './game.js';
 import { makeRng } from './rng.js';
@@ -51,12 +51,50 @@ export function changeMap(sim, mapId) {
   const map = getMap(mapId);
   sim.map = map;
   sim.world = createWorld(mapColliders(map));
+  sim.walls = null;
   sim.types = [...new Set(map.props.map((p) => p.t))];
   sim.hidden.clear();
   sim.pendingShow.clear();
   sim.grenades.length = 0;
   sim.game.mapId = map.id;
   for (const p of sim.game.players.values()) p.body = null;
+}
+
+// Cada 0,25 s: los objetos con un cazador cerca que los «ve» (misma planta y sin paredes ni suelos
+// de por medio) suman puntos. Los muebles no tapan: solo cuenta la estructura del mapa.
+export const NEAR_EVERY = 15;
+function nearHunters(sim) {
+  const g = sim.game;
+  if (g.phase !== PHASE.HUNT) return;
+  if (!sim.walls) sim.walls = createWorld(mapColliders({ ...sim.map, props: [] }));
+  const alive = (t) => [...g.players.values()].filter((q) => q.connected && q.alive && q.body && q.team === t);
+  const hunters = alive(TEAM.HUNTER);
+  if (!hunters.length) return;
+  const R = g.rules.nearRadius;
+  for (const p of alive(TEAM.PROP)) {
+    const lv = levelAt(sim.map, p.body.y);
+    let best = Infinity;
+    for (const h of hunters) {
+      const d = Math.hypot(h.body.x - p.body.x, h.body.z - p.body.z);
+      if (d > R || d >= best || levelAt(sim.map, h.body.y) !== lv) continue;
+      if (sees(sim.walls, p.body, h.body, d)) best = d;
+    }
+    if (best <= R) G.nearScore(g, p.id, best, NEAR_EVERY * DT);
+  }
+}
+
+// ¿Hay línea libre entre dos cuerpos? Se prueba a ras de suelo y a media altura (el objeto puede
+// estar debajo de una mesa y el cazador de pie al lado).
+function sees(walls, a, b, d) {
+  for (const [ya, yb] of [[0.3, 0.3], [Math.min(0.9, a.h * 0.6), 1.4]]) {
+    const ox = a.x, oy = a.y + ya, oz = a.z;
+    const dx = b.x - ox, dy = b.y + yb - oy, dz = b.z - oz;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 0.05) return true;
+    const hit = raycastWorld(walls, ox, oy, oz, dx / len, dy / len, dz / len, len);
+    if (!hit) return true;
+  }
+  return d < 0.4;
 }
 
 // Predicción en el invitado: mueve solo a un jugador con un control, igual que el anfitrión.
@@ -146,6 +184,7 @@ export function step(sim, inputs) {
   for (const p of live) if (p.team === TEAM.HUNTER) tryFire(sim, p);
   stepGrenades(sim);
   G.tick(g, DT);
+  if (sim.tick % NEAR_EVERY === 0) nearHunters(sim);
 
   // Objetos originales pendientes de volver a aparecer (cuando nadie los ocupa)
   for (const idx of [...sim.pendingShow]) {

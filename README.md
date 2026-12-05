@@ -51,6 +51,10 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
   así se distingue si vienen de otra sala o de otro piso.
 - **Cazadores**: pistola de agua o lanzabolas de pintura (con dispersión leve) y una granada de pintura
   por ronda. **Disparar a un objeto que no es un jugador les quita vida.**
+- **Marcador**: durante la ronda se ven a la derecha los puntos de todos. Un objeto con un cazador a menos de
+  8 m suma puntos (más cuanto más cerca), pero solo si están en la misma planta y sin paredes de por medio
+  (los muebles no cuentan). Cuando los puntos de alguien suben sale un ▲ verde: el cazador sabe que está cerca
+  de alguien.
 - **Fin de ronda**: sale la tabla de puntos con el botón **Ir a la sala**. Si lo pulsa el anfitrión, todos
   vuelven a la sala al momento; si lo pulsa un invitado, se vuelve en cuanto lo han pulsado todos. Si nadie
   lo pulsa, se vuelve solo al acabar la cuenta atrás.
@@ -200,7 +204,7 @@ Comprobación de que la partida sigue con la pestaña del anfitrión oculta (el 
 node tools/check-fondo.mjs 15
 ```
 
-Comprobación del botón «Ir a la sala» de la tabla de fin de ronda (dos pestañas en la misma sala):
+Comprobación del marcador de la derecha y del botón «Ir a la sala» de la tabla de fin de ronda (dos pestañas en la misma sala):
 
 ```bash
 node tools/check-fin.mjs

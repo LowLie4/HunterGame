@@ -272,3 +272,32 @@ test('doble salto: solo uno por salto y los cazadores no tienen', () => {
   assert.ok(Math.abs(dc - sc) < 0.05, 'el cazador no tiene doble salto');
   assert.ok(!h.sim.events.slice(ev0).some((e) => e.e === EV.AIR_JUMP));
 });
+
+test('los objetos suman puntos con un cazador cerca, pero no a través de paredes ni desde otra planta', () => {
+  const sim = S.createSim({ mapId: 'colegio', seed: 3 });
+  S.addPlayer(sim, { id: 'a' }); S.addPlayer(sim, { id: 'b' });
+  S.startRound(sim);
+  const g = sim.game;
+  g.timer = 0.001; steps(sim, 2);
+  assert.equal(g.phase, PHASE.HUNT);
+  const hunter = [...g.players.values()].find((q) => q.team === TEAM.HUNTER);
+  const prop = [...g.players.values()].find((q) => q.team === TEAM.PROP);
+  const put = (q, x, y, z) => { Object.assign(q.body, { x, y, z, vx: 0, vy: 0, vz: 0 }); };
+  const medir = (hx, hy, hz) => {
+    const antes = prop.stats.score;
+    for (let i = 0; i < 120; i++) { put(prop, 2, 0, 3); put(hunter, hx, hy, hz); S.step(sim, new Map()); }
+    return prop.stats.score - antes;
+  };
+  // Misma aula, a 3 m: suma (unos 2,5 puntos por segundo durante 2 s)
+  const cerca = medir(5, 0, 3);
+  assert.ok(cerca >= 4, 'cerca: ' + cerca);
+  // Aún más cerca suma más
+  assert.ok(medir(3, 0, 3) > cerca);
+  // Lejos (más de 8 m): nada
+  assert.equal(medir(12, 0, 3), 0);
+  // En el pasillo, detrás de la pared del aula: nada
+  assert.equal(medir(6, 0, 7.5), 0);
+  // Justo encima, en el aula de arriba: nada
+  assert.equal(medir(2, 3.4, 3), 0);
+  assert.ok(prop.stats.near > 0);
+});

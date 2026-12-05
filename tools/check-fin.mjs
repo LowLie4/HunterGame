@@ -1,4 +1,5 @@
-// Comprobación en navegador sin cabeza del botón «Ir a la sala» en la tabla de fin de ronda.
+// Comprobación en navegador sin cabeza del marcador de la derecha (sube con un cazador cerca)
+// y del botón «Ir a la sala» en la tabla de fin de ronda.
 // Dos pestañas en la misma sala con el transporte local (?red=local). Solo herramienta de desarrollo.
 // Uso: node tools/check-fin.mjs
 import { createRequire } from 'node:module';
@@ -20,7 +21,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, r));
 const url = `http://127.0.0.1:${server.address().port}/?red=local`;
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 const errores = [];
 const abrir = async () => {
@@ -39,8 +40,24 @@ const code = await host.evaluate(() => window.__escondecosas.session.code);
 await guest.evaluate((c) => window.__escondecosas.joinWithCode(c), code);
 await guest.waitForFunction(() => window.__escondecosas.session?.guest, null, { timeout: 15000 });
 await host.waitForFunction(() => window.__escondecosas.session.host.connectedCount >= 2, null, { timeout: 15000 });
-await host.evaluate(() => { const s = window.__escondecosas.session, r = s.sim.game.rules; r.hideTime = 0.5; r.huntTime = 1; r.endTime = 60; s.host.startRound(); });
-for (let i = 0; i < 20; i++) { await guest.waitForTimeout(1000); const f = [await fase(host), await fase(guest)]; if (i % 4 === 0) console.log('fases', f); if (f[1] === 3) break; }
+await host.evaluate(() => { const s = window.__escondecosas.session, r = s.sim.game.rules; r.hideTime = 0.5; r.huntTime = 8; r.endTime = 60; s.host.startRound(); });
+await host.waitForFunction(() => window.__escondecosas.session.sim.game.phase === 2, null, { timeout: 15000 });
+// El anfitrión pega al cazador junto al objeto (misma sala, a 2 m) y avanza 3 s de partida de golpe
+// (en el navegador sin pantalla dibujar dos pestañas es muy lento y la simulación iría a trompicones)
+const sumado = await host.evaluate(() => {
+  const s = window.__escondecosas.session, g = s.sim.game;
+  const ps = [...g.players.values()];
+  const h = ps.find((p) => p.team === 1), o = ps.find((p) => p.team === 2);
+  const cmd = { mx: 0, mz: 0, yaw: 0, pitch: 0, btn: 0, acts: [] };
+  const antes = o.stats.score;
+  for (let i = 0; i < 180; i++) { Object.assign(h.body, { x: o.body.x + 2, y: o.body.y, z: o.body.z, vx: 0, vz: 0 }); s.host.tick(cmd); }
+  return o.stats.score - antes;
+});
+await guest.waitForFunction(() => !!document.querySelector('#board .row-b.rising'), null, { timeout: 5000 });
+const marcador = await guest.textContent('#board');
+await guest.screenshot({ path: path.join(root, 'tools', 'capturas', 'marcador.png') });
+console.log('Puntos sumados con el cazador cerca:', sumado, '· marcador del invitado:', marcador);
+for (let i = 0; i < 20; i++) { await guest.waitForTimeout(1000); const f = [await fase(host), await fase(guest)]; if (f[1] === 3) break; }
 await guest.waitForSelector('#btn-to-lobby', { state: 'visible', timeout: 10000 });
 await host.waitForSelector('#btn-to-lobby', { state: 'visible', timeout: 10000 });
 await guest.screenshot({ path: path.join(root, 'tools', 'capturas', 'fin-invitado.png') });
