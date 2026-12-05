@@ -217,3 +217,31 @@ test('colegio: puertas, escalera del vestíbulo, balconada y escalera de incendi
   // Desde la balconada se ve el gimnasio: no hay pared por encima de la barandilla
   assert.equal(bodyBlocked(world, createBody(6, 3.4 + 1.2, 9.0, 0.2, 0.5)), false);
 });
+
+test('oficina: puertas, escalera a la azotea, caseta y escalera de incendios', () => {
+  const m = getMap('oficina');
+  const world = createWorld(mapColliders(m));
+  const R = 3.4;
+  const pasos = [
+    [[32.5, 0, -1.2], [0, 1]],      // entrada principal → recepción
+    [[28.8, 0, 11.0], [0, 1]],      // puerta trasera → aparcamiento
+    [[12.9, 0, 23.0], [1, 0]],      // brazo norte → aparcamiento
+    [[4.7, 0, 16.0], [-1, 0]],      // aseos
+    [[5.2, 0, 25.1], [-1, 0]],      // escalera
+    [[5.8, 0, 25.0], [0, 1]],       // sala de reuniones
+    [[10.3, 0, 25.0], [0, 1]],      // office
+    [[31.6, 0, 7.4], [0, 1]],       // archivo
+    [[8.4, 0, 9.9], [1, 0]],        // pasillo principal a lo largo
+    [[2.8, R, 18.1], [1, 0]],       // caseta → azotea
+    [[35.0, R, 8.4], [1, 0]],       // azotea → escalera de incendios
+  ];
+  for (const [p, d] of pasos) assert.equal(pasoLibre(world, p, d), null, 'paso en ' + p.join(','));
+  // Se cabe de pie en cada peldaño de la escalera interior (hay hueco en el techo)
+  for (let i = 0; i < 17; i++) {
+    const y = (i + 1) * 0.2, z = 25.0 - (i + 0.5) * 0.375;
+    assert.equal(bodyBlocked(world, createBody(0.85, y + 0.05, z, 0.15)), false, `peldaño ${i} bloqueado (z=${z.toFixed(2)})`);
+  }
+  // Rellano de la escalera de incendios y debajo de las mesas cabe un objeto pequeño
+  assert.equal(bodyBlocked(world, createBody(36.9, R + 0.05, 8.4)), false);
+  assert.equal(bodyBlocked(world, createBody(2.3, 0.05, 2.75, 0.2, 0.5)), false, 'debajo de una mesa');
+});

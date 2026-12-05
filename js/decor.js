@@ -205,4 +205,67 @@ export const DECOR = {
     rbox('#ffffff', 0, 0, 0.06, 3.6, 0.8, 0.12, 0.08),
     ...[-1.3, -0.65, 0, 0.65, 1.3].map((x, i) => rbox(['#ef4b4b', '#ffd23f', '#5cc96b', '#4a9df8', '#9b6bf2'][i], x, 0, 0.13, 0.45, 0.45, 0.04, 0.08, [0, 0, (i - 2) * 0.12])),
   ] },
+  // ----- Oficina -----
+  // Panel de luz cuadrado del falso techo (el origen está en el techo; mira hacia abajo)
+  panel_luz: { parts: [
+    box('#e8edf2', 0, -0.012, 0, 0.62, 0.024, 0.62),
+    { ...box('#fffaf0', 0, -0.026, 0, 0.56, 0.006, 0.56), e: 1 },
+  ] },
+  // Rejilla del aire acondicionado en el techo
+  rejilla_aire: { fine: true, parts: [
+    box('#e8ecef', 0, -0.02, 0, 0.62, 0.04, 0.62),
+    box('#9aa5b1', 0, -0.043, 0, 0.3, 0.006, 0.3),
+    ...[-0.24, 0.24].map((x) => box('#c9d3dc', x, -0.043, 0, 0.06, 0.006, 0.44)),
+    ...[-0.24, 0.24].map((z) => box('#c9d3dc', 0, -0.043, z, 0.44, 0.006, 0.06)),
+  ] },
+  // Espumillón verde con dos bolas, para poner encima de las mamparas (1,4 m a lo largo de x)
+  espumillon: { fine: true, parts: [
+    ...[-0.56, -0.28, 0, 0.28, 0.56].map((x, i) => cyl(i % 2 ? '#3fae4f' : '#2e9e5b', x, 0.03, 0, 0.055, 0.055, 0.3, 6, [0, 0, Math.PI / 2])),
+    sph('#ffc94a', -0.35, -0.06, 0.05, 0.045), sph('#ef4b4b', 0.4, -0.05, -0.05, 0.04),
+  ] },
+  // Cartel verde del desfibrilador (corazón y rayo) y de salida de emergencia
+  cartel_dea: { fine: true, parts: [
+    box('#2fa866', 0, 0, 0.01, 0.42, 0.16, 0.02),
+    sph('#ffffff', -0.13, 0.01, 0.021, 0.045, [1, 1, 0.2]),
+    box('#ffffff', 0.07, 0, 0.021, 0.18, 0.04, 0.004),
+  ] },
+  salida: { fine: true, parts: [
+    box('#2fa866', 0, 0, 0.01, 0.4, 0.15, 0.02),
+    { ...box('#ffffff', -0.08, 0, 0.021, 0.04, 0.1, 0.004), e: 0.5 },
+    { ...box('#ffffff', 0.07, 0, 0.021, 0.16, 0.03, 0.004), e: 0.5 },
+  ] },
+  // Enrollable publicitario (sin letras ni logos): soporte y lona azul
+  enrollable: { ground: true, parts: [
+    rbox('#9aa5b1', 0, 0.04, 0, 0.85, 0.08, 0.22, 0.03),
+    box('#4a8fd8', 0, 1.06, 0, 0.8, 1.96, 0.01),
+    box('#ffffff', 0, 1.6, 0.007, 0.6, 0.04, 0.004), box('#ffffff', 0, 1.5, 0.007, 0.4, 0.03, 0.004),
+    box('#9fd8ff', 0, 0.75, 0.007, 0.7, 0.6, 0.004),
+    box('#c9d3dc', 0, 2.05, 0, 0.82, 0.03, 0.03),
+  ] },
+  // Máquina exterior del aire acondicionado (azotea)
+  maquina_aire: { ground: true, parts: [
+    rbox('#e8ecef', 0, 0.45, 0, 1.4, 0.9, 0.6, 0.04),
+    cyl('#5c6670', -0.3, 0.45, 0.301, 0.3, 0.3, 0.01, 18, [Math.PI / 2, 0, 0]),
+    cyl('#33292b', -0.3, 0.45, 0.305, 0.08, 0.08, 0.01, 10, [Math.PI / 2, 0, 0]),
+    box('#c9d3dc', 0.42, 0.45, 0.301, 0.36, 0.7, 0.01),
+    cyl('#9aa5b1', 0.6, 0.15, -0.36, 0.03, 0.03, 0.3, 6),
+  ] },
+  // Depósito de agua sobre patas
+  deposito: { ground: true, parts: [
+    ...[[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([x, z]) => box('#9aa5b1', x, 0.4, z, 0.08, 0.8, 0.08)),
+    cyl('#ffffff', 0, 1.35, 0, 0.75, 0.75, 1.1, 18),
+    cyl('#c9d3dc', 0, 1.95, 0, 0.3, 0.75, 0.12, 18),
+  ] },
+  // Antena de la azotea
+  antena: { ground: true, parts: [
+    cyl('#9aa5b1', 0, 1.5, 0, 0.03, 0.04, 3.0, 6),
+    ...[2.2, 2.6, 2.95].map((y, i) => box('#c9d3dc', 0, y, 0, 0.9 - i * 0.2, 0.03, 0.03)),
+    cyl('#ef4b4b', 0, 3.05, 0, 0.05, 0.05, 0.08, 8),
+  ] },
+  // Letrero de la oficina sobre la puerta (formas de colores, sin texto)
+  letrero_oficina: { parts: [
+    rbox('#33292b', 0, 0, 0.06, 3.0, 0.6, 0.12, 0.06),
+    { ...rbox('#4a9df8', -1.0, 0, 0.13, 0.36, 0.36, 0.04, 0.18), e: 0.4 },
+    ...[-0.4, 0.2, 0.8].map((x, i) => box(['#ffffff', '#9fd8ff', '#ffffff'][i], x, 0, 0.13, 0.45, 0.08, 0.02)),
+  ] },
 };

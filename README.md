@@ -3,8 +3,8 @@
 Juego de escondite en 3D para el navegador: un equipo se disfraza de objetos del escenario y el otro
 tiene que encontrarlos. Estilo de juguete *low-poly*, todo el arte y el sonido se generan por código.
 
-> Estado: **fase 4 (cuatro mapas)**. Modo de práctica y salas multijugador con código en la Casa de la abuela,
-> el Supermercado, la Juguetería de noche y el Colegio.
+> Estado: **fase 5 (cinco mapas)**. Modo de práctica y salas multijugador con código en la Casa de la abuela,
+> el Supermercado, la Juguetería de noche, el Colegio y la Oficina.
 
 ## Cómo jugar
 
@@ -101,6 +101,10 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
 4. **Colegio**: dos plantas con aulas, comedor, biblioteca, laboratorio y sala de profesores; gimnasio de doble
    altura con balconada en el piso de arriba; escalera en el vestíbulo y escalera de incendios por fuera;
    aparcamiento delante y patio con pista, areneros y columpios detrás.
+5. **Oficina**: una gran sala diáfana en forma de L llena de islas de puestos con ordenador, mamparas y
+   espumillón (debajo de las mesas caben los objetos pequeños). Recepción, archivo, reprografía, aseos, sala de
+   reuniones, office con cocina y zona de descanso. Escalera interior a la azotea y escalera de incendios por
+   fuera; calle delante y aparcamiento en el hueco de la L.
 
 Cada mapa tiene su propia música (generada con Web Audio) y más de 40 tipos de objetos en los que transformarse.
 
@@ -206,7 +210,7 @@ Para probarlo a mano en un mismo ordenador sin internet, abre dos pestañas con 
 dirección (por ejemplo <http://localhost:8000/?red=local>), crea la sala en una y únete en la otra.
 
 Capturas de un mapa desde cámaras fijas para comparar la calidad gráfica (`baja`, `media` o `alta`;
-el tercer argumento es el mapa: `casa`, `super`, `jugueteria` o `colegio`):
+el tercer argumento es el mapa: `casa`, `super`, `jugueteria`, `colegio` u `oficina`):
 
 ```bash
 node tools/vistas.mjs alta tools/capturas/vistas super

@@ -1,8 +1,18 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.4.1';
+export const VERSION = '0.5.0';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.5.0',
+    date: '2026-12-05',
+    title: 'Nuevo mapa: Oficina',
+    items: [
+      'Nuevo mapa «Oficina»: una gran sala diáfana en forma de L con 16 islas de puestos (ordenadores, teclados, teléfonos, mamparas y espumillón de Navidad). Debajo de las mesas caben los objetos pequeños.',
+      'Tiene recepción, archivo, rincón de fotocopiadoras, aseos, sala de reuniones, office con cocina y zona de descanso, una escalera a la azotea y otra de incendios por fuera, la calle delante y un aparcamiento en el hueco de la L.',
+      '18 objetos nuevos para esconderse: teclado, teléfono, auriculares, termo, bolsa de comida, impresora, fotocopiadora, destructora, armario metálico, caja de archivo, archivador de anillas, arbolito de Navidad, microondas, ventilador, grapadora, pizarra blanca, portátil y bolsa nevera. Con su propia música.',
+    ],
+  },
   {
     version: '0.4.1',
     date: '2026-12-05',

@@ -16,6 +16,7 @@ const ROUGH = {
   terrazo: 0.25, pared_super: 0.6, chapa: 0.4, chapa_blanca: 0.35, hormigon: 0.9, asfalto: 0.95,
   suelo_juguetes: 0.35, pared_noche: 0.8, fachada_tienda: 0.6, acera: 0.85, cinta: 0.7,
   linoleo: 0.3, pared_cole: 0.75, gimnasio: 0.32, pista: 0.9, arena: 1,
+  suelo_oficina: 0.35, pared_oficina: 0.8, techo_placas: 0.95, mampara: 0.25, mesa_clara: 0.45, grava: 1, fachada_oficina: 0.5,
 };
 
 // Metros que ocupa una repetición de cada textura
@@ -28,6 +29,7 @@ const SCALE = {
   terrazo: 2.4, pared_super: 2, chapa: 1.6, chapa_blanca: 1.2, hormigon: 3, asfalto: 4,
   suelo_juguetes: 2, pared_noche: 2, fachada_tienda: 2, acera: 1.2, cinta: 1,
   linoleo: 1.6, pared_cole: 2, gimnasio: 2.4, pista: 3, arena: 2,
+  suelo_oficina: 1.2, pared_oficina: 2.5, techo_placas: 1.2, mampara: 1.4, mesa_clara: 1.5, grava: 2.5, fachada_oficina: 2.4,
 };
 
 function ctx2d(size) {
@@ -317,6 +319,56 @@ const DRAW = {
   arena: (g, rng) => {
     const S = TEX_SIZE; g.fillStyle = '#f2d79a'; g.fillRect(0, 0, S, S);
     speckle(g, rng, 1800, ['#e3c27d', '#fbe6b8', '#d8b56e'], 1, 2.5, 0.55);
+  },
+  // ----- Oficina -----
+  // Baldosa grande gris clara con brillo
+  suelo_oficina: (g, rng) => {
+    tiles(g, 2, '#dfe3e6', '#d6dbdf', '#b9c0c6', 3);
+    speckle(g, rng, 700, ['#c9cfd4', '#eef1f3', '#bfc6cc'], 1, 2.5, 0.35);
+  },
+  // Pared blanca lisa
+  pared_oficina: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#f7f8f6'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 260, ['#eceeea', '#ffffff'], 2, 6, 0.35);
+  },
+  // Falso techo de placas con su rejilla
+  techo_placas: (g, rng) => {
+    const S = TEX_SIZE, n = 2, t = S / n;
+    g.fillStyle = '#cfd3d6'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      g.fillStyle = '#f6f6f3'; g.fillRect(i * t + 3, j * t + 3, t - 6, t - 6);
+    }
+    speckle(g, rng, 1600, ['#dcdcd6', '#e8e8e2'], 0.6, 1.4, 0.6);
+  },
+  // Mampara de cristal esmerilado (opaca, con reflejos verdosos)
+  mampara: (g, rng) => {
+    const S = TEX_SIZE;
+    const gr = g.createLinearGradient(0, 0, 0, S);
+    gr.addColorStop(0, '#e6f3f1'); gr.addColorStop(1, '#c9e2df');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    g.globalAlpha = 0.35; g.fillStyle = '#ffffff';
+    g.beginPath(); g.moveTo(S * 0.1, S); g.lineTo(S * 0.35, 0); g.lineTo(S * 0.5, 0); g.lineTo(S * 0.25, S); g.fill();
+    g.globalAlpha = 1;
+    speckle(g, rng, 300, ['#ffffff', '#d5eae7'], 1, 3, 0.25);
+  },
+  // Tablero de mesa claro (laminado crema)
+  mesa_clara: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#f1e6cf'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 900, ['#e7d9bd', '#f8efdd'], 1, 3, 0.4);
+  },
+  // Fachada de paneles claros con juntas
+  fachada_oficina: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#a9b4bd'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      g.fillStyle = (i + j) % 2 ? '#e9edf0' : '#dfe5ea';
+      g.fillRect(i * S / 2 + 3, j * S / 2 + 3, S / 2 - 6, S / 2 - 6);
+    }
+    speckle(g, rng, 300, ['#f4f6f8', '#d0d7dd'], 1, 3, 0.3);
+  },
+  // Grava de la azotea
+  grava: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#c9c3b8'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 2600, ['#b3ab9e', '#ddd7cc', '#a59d90', '#e8e3da'], 1.5, 3.5, 0.6);
   },
 };
 

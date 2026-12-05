@@ -1,6 +1,6 @@
 // Herramienta de desarrollo: hace capturas del mapa desde varias cámaras fijas para comparar
 // la calidad gráfica. No forma parte del juego.
-// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas] [mapa: casa|super|jugueteria|colegio]
+// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas] [mapa: casa|super|jugueteria|colegio|oficina]
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -81,6 +81,16 @@ const ALL_VIEWS = {
     biblioteca: { pos: [19.4, 1.8, 9.6], look: [13, 1, 13] },
     laboratorio: { pos: [19.5, 3.4 + 1.8, 9.6], look: [12.5, 3.9, 12.5], focusY: 3.9 },
     patio: { pos: [27, 3.2, 25.3], look: [10, 1, 16] },
+  },
+  oficina: {
+    fachada: { pos: [8, 3, -8.5], look: [24, 2, 2] },
+    sala: { pos: [0.8, 2.3, 11.3], look: [14, 0.6, 3] },
+    puestos: { pos: [9.3, 1.6, 0.6], look: [2, 0.9, 6] },
+    brazo: { pos: [12.8, 2.2, 12.6], look: [6, 0.6, 21] },
+    recepcion: { pos: [29.4, 1.8, 8.0], look: [35, 0.8, 1.5] },
+    office: { pos: [7.6, 1.8, 26.6], look: [12, 0.9, 31] },
+    azotea: { pos: [1.5, 3.4 + 2.2, 1.0], look: [20, 3.4, 10], focusY: 3.6 },
+    aparcamiento: { pos: [42, 3.2, 38], look: [20, 1, 16] },
   },
 };
 const VIEWS = ALL_VIEWS[mapId];

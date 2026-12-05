@@ -98,6 +98,7 @@ const MAP_THUMBS = {
   super: 'linear-gradient(180deg,#9fd8ff 0 40%,#ffffff 40% 70%,#9aa5b1 70%)',
   jugueteria: 'linear-gradient(180deg,#1b1538 0 50%,#9b6bf2 50% 75%,#ff8fc1 75%)',
   colegio: 'linear-gradient(180deg,#58b4ff 0 40%,#e0664a 40% 70%,#4fae7a 70%)',
+  oficina: 'linear-gradient(180deg,#5fb0f0 0 35%,#e9edf0 35% 70%,#9fb0bd 70%)',
 };
 
 export function buildMaps(container, selected, onPick) {
