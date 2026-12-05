@@ -265,7 +265,7 @@ async function createRoom() {
   const token = joinToken = {};
   showConnect('Creando la sala…', 'Preparando la conexión entre jugadores.');
   let t;
-  try { t = await openTransport(code); } catch (err) {
+  try { t = await openTransport(code, P.turnServers(settings.turn)); } catch (err) {
     console.error(err);
     notice('No se ha podido crear la sala', 'Tu navegador no ha podido abrir la conexión multijugador. Prueba a recargar la página.');
     return;
@@ -275,6 +275,12 @@ async function createRoom() {
   const huntTime = [180, 210, 240].includes(settings.huntTime) ? settings.huntTime : 210;
   const host = new HostRoom({ transport: t, code, profile, mapId: availableMap(settings.map), huntTime });
   host.onChat = chatMessage;
+  let avisado = 0;
+  t.onIceFailure(() => {
+    if (performance.now() - avisado < 20000) return;
+    avisado = performance.now();
+    UI.toast('Alguien encuentra la sala pero no logra conectar. Mira Ajustes → Conexión multijugador.', 'red');
+  });
   beginOnline({ mode: 'host', host, sim: host.sim, localId: profile.id, code });
 }
 
@@ -283,7 +289,7 @@ async function joinWithCode(code) {
   const token = joinToken = {};
   showConnect(`Buscando la sala ${code}…`);
   let t;
-  try { t = await openTransport(code); } catch (err) {
+  try { t = await openTransport(code, P.turnServers(settings.turn)); } catch (err) {
     console.error(err);
     notice('No se ha podido entrar', 'Tu navegador no ha podido abrir la conexión multijugador. Prueba a recargar la página.');
     return;
@@ -296,7 +302,10 @@ async function joinWithCode(code) {
     guest.leave();
     if (joinToken !== token) return;
     joinToken = null; pendingGuest = null;
-    const msg = err.message === 'timeout'
+    const msg = err.message === 'timeout' && t.iceFailed()
+      ? `La sala ${code} existe, pero vuestros ordenadores no han podido conectarse directamente (pasa con algunos routers y redes). `
+        + 'Configura un servidor TURN en Ajustes → Conexión multijugador (basta con que lo tenga uno de los dos, mejor ambos) y vuelve a probar.'
+      : err.message === 'timeout'
       ? `No se encuentra la sala ${code}. Comprueba el código y que quien la creó siga dentro.`
       : P.REJECT_REASONS[err.message] || 'No se ha podido entrar en la sala.';
     notice('No se ha podido entrar', msg);

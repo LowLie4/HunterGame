@@ -43,6 +43,36 @@ export const PHRASES = ['¡Hola!', '¡Buena suerte!', '¡Por aquí!', '¡Te enco
 // ---------------------------------------------------------------------------
 // Códigos de sala: 5 letras, sin I ni O (y sin números, así no hay 0 ni 1)
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Servidores TURN (repetidor para cuando dos ordenadores no pueden hablar directamente:
+// routers estrictos, redes de empresa o de móvil). No es un servidor nuestro: es un servicio público
+// o el que configure el jugador en Ajustes. Solo se usa si la conexión directa falla.
+// ---------------------------------------------------------------------------
+export const DEFAULT_TURN = [
+  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' },
+];
+
+// custom: { url, user, pass } de los ajustes. url admite varias direcciones separadas por comas o espacios.
+// Devuelve la lista para Trystero (turnConfig): primero la del jugador y después la pública.
+export function turnServers(custom, withDefault = true) {
+  const out = [];
+  const urls = String(custom?.url || '').split(/[\s,;]+/).map((u) => u.trim()).filter((u) => /^turns?:[^\s]+$/i.test(u));
+  if (urls.length) {
+    const e = { urls };
+    if (custom.user) e.username = String(custom.user).trim();
+    if (custom.pass) e.credential = String(custom.pass);
+    out.push(e);
+  }
+  if (withDefault) out.push(...DEFAULT_TURN);
+  return out;
+}
+
+// ¿Es un error de Trystero de «no se pudo conectar tras intercambiar SDP» (falta un TURN que funcione)?
+export function isIceFailure(err) {
+  const t = String(err?.error?.message ?? err?.error ?? err?.message ?? err ?? '');
+  return /after exchanging SDP|turnConfig|ICE/i.test(t);
+}
+
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const CODE_LEN = 5;
 

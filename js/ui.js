@@ -2,6 +2,7 @@
 import { PLAYER_COLORS, HATS } from './models.js';
 import { CHANGELOG, VERSION } from './version.js';
 import { MAP_IDS, MAP_INFO } from './maps.js';
+import { turnServers } from './protocol.js';
 
 export const $ = (s) => document.querySelector(s);
 export const $$ = (s) => [...document.querySelectorAll(s)];
@@ -138,6 +139,18 @@ export function bindSettings(settings, apply) {
   const fps = $('#set-fps');
   fps.checked = settings.fps;
   fps.onchange = () => { settings.fps = fps.checked; apply('fps'); };
+  // Servidor TURN propio (opcional)
+  const turn = settings.turn || (settings.turn = { url: '', user: '', pass: '' });
+  const tu = $('#set-turn-url'), tus = $('#set-turn-user'), tp = $('#set-turn-pass'), st = $('#set-turn-state');
+  tu.value = turn.url || ''; tus.value = turn.user || ''; tp.value = turn.pass || '';
+  const state = () => {
+    const ok = turnServers(turn, false).length > 0;
+    st.textContent = !turn.url ? 'Sin servidor propio: se usará solo el público.'
+      : ok ? 'Servidor propio guardado. Se usará al crear o entrar en una sala.' : 'La dirección debe empezar por turn: o turns:';
+  };
+  const upd = () => { turn.url = tu.value.trim(); turn.user = tus.value.trim(); turn.pass = tp.value; state(); apply('turn'); };
+  tu.oninput = tus.oninput = tp.oninput = upd;
+  state();
 }
 const pct = (v) => Math.round(v * 100) + '%';
 

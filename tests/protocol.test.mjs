@@ -154,3 +154,17 @@ test('la caja de colisión se reconstruye igual que en la simulación', () => {
   }
   assert.equal(sim.game.phase, PHASE.HIDE);
 });
+
+test('servidores TURN: el del jugador primero, el público después y direcciones inválidas fuera', async () => {
+  const { turnServers, DEFAULT_TURN, isIceFailure } = await import('../js/protocol.js');
+  assert.deepEqual(turnServers(undefined), DEFAULT_TURN);
+  assert.deepEqual(turnServers({ url: '' }, false), []);
+  assert.deepEqual(turnServers({ url: 'http://malo.com' }, false), []);
+  const l = turnServers({ url: ' turn:a.ejemplo:3478, turns:a.ejemplo:443?transport=tcp ; nada', user: ' ana ', pass: 'x y' });
+  assert.deepEqual(l[0], { urls: ['turn:a.ejemplo:3478', 'turns:a.ejemplo:443?transport=tcp'], username: 'ana', credential: 'x y' });
+  assert.equal(l.length, 1 + DEFAULT_TURN.length);
+  for (const e of DEFAULT_TURN) for (const u of e.urls) assert.match(u, /^turns?:/);
+  assert.ok(isIceFailure({ error: 'Trystero: could not connect to peer abc after exchanging SDP; configure TURN via turnConfig or rtcConfig.iceServers' }));
+  assert.ok(isIceFailure(new Error('could not connect to peer x after exchanging SDP')));
+  assert.equal(isIceFailure({ error: 'relay socket closed' }), false);
+});

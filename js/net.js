@@ -4,29 +4,38 @@
 //
 // Interfaz común: { send(msg, peerId?), onMessage(fn(msg, peerId)), onPeerJoin(fn(peerId)),
 //                   onPeerLeave(fn(peerId)), leave() }
-import { APP_ID } from './protocol.js';
+import { APP_ID, isIceFailure } from './protocol.js';
 
 export function netMode() {
   const p = new URLSearchParams(location.search);
   return p.get('red') === 'local' ? 'local' : 'nostr';
 }
 
-export async function openTransport(code) {
-  return netMode() === 'local' ? localTransport(code) : trysteroTransport(code);
+// turn: lista de servidores TURN (ver protocol.turnServers)
+export async function openTransport(code, turn = []) {
+  return netMode() === 'local' ? localTransport(code) : trysteroTransport(code, turn);
 }
 
 // ---------------------------------------------------------------------------
 // Trystero (Nostr)
 // ---------------------------------------------------------------------------
-async function trysteroTransport(code) {
+async function trysteroTransport(code, turn) {
   // Se carga solo al jugar en línea (es un módulo grande)
   const { joinRoom } = await import('../vendor/trystero.mjs');
-  const room = joinRoom({ appId: APP_ID }, 'sala-' + code);
+  const room = joinRoom({ appId: APP_ID, turnConfig: turn }, 'sala-' + code);
   const act = room.makeAction('m');
   const peerOf = (a) => (typeof a === 'string' ? a : a && a.peerId);
   const errors = [];
-  room.onError?.((e) => { errors.push(e); console.warn('Red:', e && e.message ? e.message : e); });
+  const iceFail = [];
+  room.onError?.((e) => {
+    errors.push(e);
+    console.warn('Red:', e?.error?.message ?? e?.message ?? e);
+    if (isIceFailure(e)) iceFail.forEach((f) => f(e));
+  });
   return {
+    // Avisa cuando alguien encontró la sala pero no se pudo abrir la conexión directa
+    onIceFailure(fn) { iceFail.push(fn); },
+    iceFailed: () => errors.some(isIceFailure),
     kind: 'nostr',
     send(msg, to) {
       const p = to ? act.send(msg, { target: to }) : act.send(msg);
@@ -84,6 +93,8 @@ function localTransport(code) {
 
   return {
     kind: 'local',
+    onIceFailure() { /* en local no hay WebRTC */ },
+    iceFailed: () => false,
     send(msg, to) { post({ t: 'm', from: self, to: to || null, data: JSON.stringify(msg) }); },
     onMessage(fn) { h.msg.push(fn); },
     onPeerJoin(fn) { h.join.push(fn); },

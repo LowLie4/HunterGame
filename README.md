@@ -34,6 +34,11 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
   - Si te eliminan, o entras con la ronda empezada, miras la partida desde otro jugador (clic para cambiar).
   - Si se va un invitado la partida sigue y puede volver con el mismo código (conserva sus puntos).
     Si se va el anfitrión, la sala se cierra para todos con un aviso.
+  - **Si al unirte sale que no se puede conectar** (la sala existe pero los ordenadores no se hablan, típico
+    con algunos routers, redes de empresa o datos móviles), hace falta un repetidor **TURN**. El juego prueba
+    uno público gratuito, pero puede estar lleno o caído. Para ir sobre seguro, crea una cuenta gratuita en un
+    servicio de TURN y pon sus datos (direcciones `turn:`/`turns:`, usuario y contraseña) en
+    **Ajustes → Conexión multijugador**, mejor en los dos ordenadores.
 
 ## Reglas (resumen)
 

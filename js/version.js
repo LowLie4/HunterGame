@@ -1,8 +1,18 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.3.1',
+    date: '2026-12-05',
+    title: 'Conexión entre ordenadores con repetidor TURN',
+    items: [
+      'Arreglado: desde otro ordenador a veces no se podía entrar en la sala («could not connect to peer after exchanging SDP»). Ahora, si la conexión directa falla, se usa un servidor TURN que hace de repetidor (uno público gratuito por defecto).',
+      'Nuevo en Ajustes: «Conexión multijugador» para poner tu propio servidor TURN (direcciones, usuario y contraseña), por si el público está lleno o caído.',
+      'Si la sala existe pero no se puede conectar, el aviso lo explica y dice qué hacer; el anfitrión también ve un aviso cuando alguien lo intenta sin éxito.',
+    ],
+  },
   {
     version: '0.3.0',
     date: '2026-12-05',

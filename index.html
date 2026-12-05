@@ -261,6 +261,18 @@
           <label>Efectos de sonido <b id="set-sfx-v"></b><input type="range" id="set-sfx" min="0" max="1" step="0.05"></label>
           <label>Música <b id="set-music-v"></b><input type="range" id="set-music" min="0" max="1" step="0.05"></label>
           <label class="check"><input type="checkbox" id="set-fps"> Mostrar FPS y llamadas de dibujo</label>
+          <fieldset class="turn">
+            <legend>Conexión multijugador (servidor TURN)</legend>
+            <small>Si al unirte a una sala sale que no se puede conectar, vuestros routers no dejan hablar directamente a los
+              ordenadores. Un servidor TURN hace de repetidor. Ya se prueba uno público gratuito, pero puede estar lleno o caído:
+              para ir sobre seguro crea una cuenta gratuita en un servicio TURN y copia aquí sus datos (en los dos ordenadores).</small>
+            <label>Direcciones <input type="text" id="set-turn-url" placeholder="turn:servidor:3478, turns:servidor:443" autocomplete="off" spellcheck="false"></label>
+            <div class="turn-row">
+              <label>Usuario <input type="text" id="set-turn-user" autocomplete="off" spellcheck="false"></label>
+              <label>Contraseña <input type="password" id="set-turn-pass" autocomplete="off"></label>
+            </div>
+            <small id="set-turn-state"></small>
+          </fieldset>
         </div>
       </div>
     </section>
