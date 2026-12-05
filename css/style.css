@@ -253,3 +253,5 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--green); }
   .controls-grid, .settings { grid-template-columns: 1fr; }
   #hud-help { display: none; }
 }
+#results-box .results-actions { margin-top: .6rem; }
+#results-box .results-actions .btn { pointer-events: auto; }

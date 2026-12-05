@@ -218,13 +218,13 @@ export function setBodyFrom(p, s) {
 // ---------------------------------------------------------------------------
 // Lista de jugadores (cambia poco: entradas, salidas, puntos al acabar la ronda)
 // ---------------------------------------------------------------------------
-export const ROSTER_FIELDS = ['nid', 'id', 'name', 'color', 'hat', 'connected', 'total', 'host'];
+export const ROSTER_FIELDS = ['nid', 'id', 'name', 'color', 'hat', 'connected', 'total', 'host', 'lobbyVote'];
 
 export function encodeRoster(game, hostId) {
   const rows = [];
   for (const p of game.players.values()) {
     if (p.nid === undefined) continue;
-    rows.push([p.nid, p.id, p.name, p.color, p.hat, p.connected ? 1 : 0, p.total, p.id === hostId ? 1 : 0]);
+    rows.push([p.nid, p.id, p.name, p.color, p.hat, p.connected ? 1 : 0, p.total, p.id === hostId ? 1 : 0, p.lobbyVote ? 1 : 0]);
   }
   return [MSG.ROSTER, rows];
 }
@@ -233,7 +233,7 @@ export function decodeRoster(m) {
   if (!Array.isArray(m) || m[0] !== MSG.ROSTER || !Array.isArray(m[1])) return null;
   return m[1].filter(Array.isArray).map((r) => ({
     nid: r[0], id: String(r[1]), name: cleanName(r[2]), color: r[3] | 0, hat: r[4] | 0,
-    connected: !!r[5], total: +r[6] || 0, host: !!r[7],
+    connected: !!r[5], total: +r[6] || 0, host: !!r[7], lobbyVote: !!r[8],
   }));
 }
 

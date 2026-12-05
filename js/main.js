@@ -5,6 +5,7 @@ import { Input } from './input.js';
 import { AudioSys } from './audio.js';
 import * as S from './sim.js';
 import { TEAM, PHASE, EV, WEAPONS, PHASE_NAMES } from './game.js';
+import * as G from './game.js';
 import { PROPS, WHISTLES, moveNoise, propBodySize } from './props.js';
 import { getMap } from './maps.js';
 import { soundThrough } from './acoustics.js';
@@ -100,6 +101,7 @@ function bindMenu() {
     if (e.target.closest('[data-back]')) { audio.play('clic'); UI.back(); return; }
     const pr = e.target.closest('[data-practice]');
     if (pr) { audio.init(); audio.play('clic'); startPractice(+pr.dataset.practice); }
+    if (e.target.closest('#btn-to-lobby')) goToLobby();
   });
   document.addEventListener('mouseover', (e) => { if (e.target.closest('.btn:not(:disabled)')) audio.play('hover'); });
   $('#btn-resume').onclick = () => { audio.play('clic'); resume(); };
@@ -384,6 +386,8 @@ function syncPhase() {
   }
   if (ph === PHASE.END) {
     input.enabled = false;
+    lobbyAsked = false;
+    input.unlock();   // ratón libre para poder pulsar «Ir a la sala»
     closeChat();
     if (!session.paused) UI.show(null);
     $('#hud').classList.remove('hidden');
@@ -585,6 +589,7 @@ function tick() {
     pendingActs.length = 0;
     cmd = { mx: 0, mz: 0, yaw: view.yaw, pitch: view.pitch, btn: 0, acts: [] };
   }
+  if (lobbyAsked) { cmd.acts.push(S.ACT.LOBBY); lobbyAsked = false; }
   if (session.guest) {
     const me = local();
     if (me && me.body) prev.set(me.id, { x: me.body.x, y: me.body.y, z: me.body.z });
@@ -883,15 +888,42 @@ function showResults() {
     return;
   }
   UI.setHTML('#results-box', `${title}<table class="table"><tr><th>Jugador</th><th class="n">Encontrados / vivo</th><th class="n">Puntería / tiempo</th>` +
-    `<th class="n">Silbidos</th><th class="n">Ronda</th><th class="n">Total</th></tr>${rows}</table><p id="results-next"></p>`);
+    `<th class="n">Silbidos</th><th class="n">Ronda</th><th class="n">Total</th></tr>${rows}</table><p id="results-next"></p>${lobbyButton()}`);
   $('#results').classList.remove('hidden');
+}
+
+// Botón para volver ya a la sala sin esperar la cuenta atrás. El anfitrión lleva a todos;
+// un invitado pide volver y se vuelve en cuanto lo han pedido todos.
+let lobbyAsked = false;
+function lobbyButton() {
+  return `<div class="results-actions"><button class="btn big green" id="btn-to-lobby">${ICON('door')}<span id="btn-to-lobby-txt">Ir a la sala</span></button></div>`;
+}
+
+function goToLobby() {
+  if (!session || session.sim.game.phase !== PHASE.END) return;
+  audio.play('clic');
+  if (session.guest) { lobbyAsked = true; return; }
+  if (session.host) handleEvents(session.host.voteLobbyNow());
+}
+
+function updateLobbyButton(g) {
+  const btn = $('#btn-to-lobby');
+  if (!btn) return;
+  const me = local();
+  const v = G.lobbyVotes(g);
+  let txt = 'Ir a la sala';
+  if (session.host) txt = v.ready > 0 ? `Ir a la sala ya (${v.ready}/${v.total} listos)` : 'Ir a la sala ya';
+  else if (me && me.lobbyVote) txt = `Esperando a los demás (${v.ready}/${v.total} listos)`;
+  else if (v.ready > 0) txt = `Ir a la sala (${v.ready}/${v.total} listos)`;
+  UI.setText('#btn-to-lobby-txt', txt);
+  btn.disabled = !session.host && !!(me && me.lobbyVote);
 }
 
 function updateHud(sim, me, spec, specName) {
   const g = sim.game;
   if (settings.fps) UI.setText('#debug', `${fpsMeter.fps} FPS · ${renderer.drawCalls} llamadas · ${(renderer.triangles / 1000).toFixed(0)}k triángulos`);
   if (scoresOpen) { scoresTimer -= 1 / 60; if (scoresTimer <= 0) { scoresTimer = 0.25; renderScores(); } }
-  if (g.phase === PHASE.END) UI.setText('#results-next', `Volvéis a la sala en ${Math.ceil(g.timer)} s`);
+  if (g.phase === PHASE.END) { UI.setText('#results-next', `Volvéis a la sala en ${Math.ceil(g.timer)} s`); updateLobbyButton(g); }
   UI.toggle('#spectate', 'hidden', !spec || g.phase === PHASE.END);
   if (spec) UI.setHTML('#spectate', specName ? `${ICON('eye')}<span>Mirando a <b>${UI.esc(specName)}</b> · clic para cambiar</span>` : `${ICON('eye')}<span>Mirando la partida</span>`);
   UI.setText('#hud-phase', session.practice ? 'Práctica' : PHASE_NAMES[g.phase]);

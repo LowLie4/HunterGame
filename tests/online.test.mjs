@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HostRoom, GuestRoom } from '../js/online.js';
 import { TEAM, PHASE, EV } from '../js/game.js';
-import { emptyCmd } from '../js/sim.js';
+import { emptyCmd, ACT } from '../js/sim.js';
 
 // Red de pruebas en memoria: los mensajes pasan por JSON (como en la red de verdad)
 // y se entregan cuando el test llama a flush(), con el retraso (en vueltas) que se quiera.
@@ -246,6 +246,43 @@ test('el fin de ronda llega con su tabla y se vuelve a la sala', async () => {
   assert.equal(s.guests[0].sim.game.lastRoundTable.length, 2);
   assert.equal(s.guests[0].sim.game.phase, PHASE.LOBBY);
   assert.ok(s.host.canStart(), 'se puede empezar otra');
+});
+
+// Lleva la sala a la tabla de fin de ronda (con cuenta atrás larga)
+function hastaFin(s) {
+  const r = s.host.sim.game.rules;
+  r.hideTime = 0.1; r.huntTime = 0.2; r.endTime = 30;
+  s.host.startRound();
+  for (let i = 0; i < 40 && s.host.sim.game.phase !== PHASE.END; i++) correr(s, 1);
+  correr(s, 6);
+  assert.equal(s.host.sim.game.phase, PHASE.END);
+}
+
+test('fin de ronda: los invitados piden volver a la sala y se vuelve cuando lo piden todos', async () => {
+  const s = await sala(2);
+  hastaFin(s);
+  const [a, b] = s.guests;
+  correr(s, 1, { [a.localId]: { ...emptyCmd(), acts: [ACT.LOBBY] } });
+  correr(s, 6);
+  assert.equal(s.host.sim.game.phase, PHASE.END, 'falta gente por pedirlo');
+  assert.ok(b.sim.game.players.get(a.localId).lobbyVote, 'los demás ven quién lo ha pedido');
+  correr(s, 1, { [b.localId]: { ...emptyCmd(), acts: [ACT.LOBBY] }, [s.host.localId]: { ...emptyCmd(), acts: [ACT.LOBBY] } });
+  correr(s, 6);
+  assert.equal(s.host.sim.game.phase, PHASE.LOBBY);
+  assert.equal(a.sim.game.phase, PHASE.LOBBY);
+});
+
+test('fin de ronda: el anfitrión lleva a todos a la sala sin esperar', async () => {
+  const s = await sala(1);
+  hastaFin(s);
+  const evs = s.host.voteLobbyNow();
+  assert.ok(evs.some((e) => e.e === EV.PHASE && e.phase === PHASE.LOBBY));
+  correr(s, 3);
+  assert.equal(s.guests[0].sim.game.phase, PHASE.LOBBY);
+  assert.ok(s.host.canStart());
+  // En la siguiente tabla de fin de ronda los votos empiezan de cero
+  hastaFin(s);
+  assert.ok([...s.host.sim.game.players.values()].every((p) => !p.lobbyVote));
 });
 
 test('el anfitrión cambia a los mapas nuevos y los invitados juegan en ellos', async () => {

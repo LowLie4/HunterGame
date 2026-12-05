@@ -18,7 +18,7 @@ export const JUMP = { hunter: 7.0, prop: 6.8, propAir: 6.2 };  // propAir: segun
 // Botones mantenidos (bits)
 export const BTN = { JUMP: 1, FIRE: 2 };
 // Acciones de un solo toque (lista de red: solo crece por el final)
-export const ACT = { USE: 1, LOCK: 2, ANCHOR: 3, WHISTLE: 4, GRENADE: 5, WEAPON: 6 };
+export const ACT = { USE: 1, LOCK: 2, ANCHOR: 3, WHISTLE: 4, GRENADE: 5, WEAPON: 6, LOBBY: 7 };
 
 export function emptyCmd() {
   return { mx: 0, mz: 0, yaw: 0, pitch: 0, btn: 0, acts: [] };
@@ -229,6 +229,7 @@ function turnProp(sim, p, yaw, extra) {
 function doAction(sim, p, a) {
   const g = sim.game;
   const code = typeof a === 'number' ? a : a.a;
+  if (code === ACT.LOBBY) { G.voteLobby(g, p.id); return; }   // vale también para muertos y espectadores
   if (!p.alive || !p.body) return;
   switch (code) {
     case ACT.USE: if (p.team === TEAM.PROP) tryDisguise(sim, p, a.target); break;

@@ -1,8 +1,17 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.1';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.4.1',
+    date: '2026-12-05',
+    title: 'Botón para volver a la sala',
+    items: [
+      'En la tabla de puntos del final de ronda hay un botón «Ir a la sala» para no tener que esperar la cuenta atrás.',
+      'Si lo pulsa el anfitrión, todos vuelven a la sala al momento. Si lo pulsa un invitado, se vuelve en cuanto lo han pulsado todos (el botón dice cuántos están listos).',
+    ],
+  },
   {
     version: '0.4.0',
     date: '2026-12-05',

@@ -88,7 +88,7 @@ export function addPlayer(g, info) {
     joinOrder: g.order++, connected: true,
     team: TEAM.NONE, alive: false, hp: 0, maxHp: 0,
     ptype: -1, tint: 0, src: -1, rotLocked: false, anchored: false,
-    weapon: 0, grenades: 0, cdFire: 0, cdDisguise: 0, cdWhistle: 0, cdWhistleGap: 0, whistleTimer: 0,
+    weapon: 0, grenades: 0, cdFire: 0, cdDisguise: 0, cdWhistle: 0, cdWhistleGap: 0, whistleTimer: 0, lobbyVote: false,
     deadTime: 0, stats: freshStats(), total: 0, hunterTurns: 0, lastHunter: -1,
     body: null,
   };
@@ -178,6 +178,7 @@ export function startPractice(g, id, team, mapPropTypes) {
 }
 
 export function setPhase(g, phase, time) {
+  if (phase === PHASE.END) for (const p of g.players.values()) p.lobbyVote = false;
   g.phase = phase;
   g.timer = time;
   emit(g, { e: EV.PHASE, phase, time });
@@ -358,6 +359,23 @@ export function endRound(g, winner) {
   g.lastRoundTable = table;
   setPhase(g, PHASE.END, g.rules.endTime);
   emit(g, { e: EV.ROUND_END, winner, table });
+}
+
+// En la tabla de fin de ronda: un jugador pide volver ya a la sala. Si lo pide el anfitrión
+// (force) o ya lo han pedido todos los conectados, se vuelve sin esperar a que acabe la cuenta.
+export function voteLobby(g, id, force = false) {
+  if (g.phase !== PHASE.END) return false;
+  const p = g.players.get(id);
+  if (!p) return false;
+  p.lobbyVote = true;
+  if (force || lobbyVotes(g).ready >= lobbyVotes(g).total) setPhase(g, PHASE.LOBBY, 0);
+  return true;
+}
+
+// Cuántos conectados han pedido volver a la sala
+export function lobbyVotes(g) {
+  const on = [...g.players.values()].filter((p) => p.connected);
+  return { ready: on.filter((p) => p.lobbyVote).length, total: on.length };
 }
 
 export function accuracy(s) {

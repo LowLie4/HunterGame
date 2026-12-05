@@ -11,6 +11,7 @@
 
 import * as S from './sim.js';
 import { PHASE, EV } from './game.js';
+import * as G from './game.js';
 import { setRefEnabled } from './physics.js';
 import * as P from './protocol.js';
 
@@ -127,6 +128,15 @@ export class HostRoom {
     if (sig !== this.rosterSig) { this.rosterSig = sig; this.t.send(roster); }
     const room = JSON.stringify(this.room);
     if (room !== this.roomSig) { this.roomSig = room; this.t.send([MSG.ROOM, this.room]); }
+  }
+
+  // El anfitrión pulsa «Ir a la sala»: todos vuelven ya. Devuelve los eventos para el propio anfitrión.
+  voteLobbyNow() {
+    G.voteLobby(this.sim.game, this.localId, true);
+    const evs = this.sim.events.splice(0);
+    this.outEvents.push(...evs);
+    this._sendSnapshot();
+    return evs;
   }
 
   get connectedCount() {
@@ -267,7 +277,7 @@ export class GuestRoom {
       let p = g.players.get(r.id);
       if (!p) p = S.addPlayer(this.sim, { id: r.id, name: r.name, color: r.color, hat: r.hat });
       p.nid = r.nid; p.name = r.name; p.color = r.color; p.hat = r.hat;
-      p.connected = r.connected; p.total = r.total; p.isHost = r.host;
+      p.connected = r.connected; p.total = r.total; p.isHost = r.host; p.lobbyVote = r.lobbyVote;
       if (!p.connected) { p.body = null; p.alive = false; }
       this.byNid.set(r.nid, p);
     }
