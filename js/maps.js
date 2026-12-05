@@ -9,6 +9,8 @@ const PI = Math.PI, H = PI / 2;
 // Materiales de fachada: su lado de la pared es el de fuera (lleva contraventanas, no rodapiés)
 const EXTERIOR = new Set(['fachada', 'fachada2', 'tablas_ext']);
 const RUSTICO = new Set(['madera_vieja']);
+// Materiales sin rodapié ni moldura (chapa, hormigón, fachadas de tienda)
+const DESNUDO = new Set(['chapa', 'chapa_blanca', 'hormigon', 'fachada_tienda']);
 
 // ---------------------------------------------------------------------------
 // Constructor de mapas
@@ -80,6 +82,7 @@ class MapBuilder {
     // Por cada lado: rodapié y moldura (dentro) o contraventanas y jardineras (fuera)
     for (const [side, m] of [[-1, mNeg], [1, mPos]]) {
       const o0 = side < 0 ? -T - 0.022 : T, o1 = side < 0 ? -T : T + 0.022;
+      if (DESNUDO.has(m)) continue;
       if (EXTERIOR.has(m)) {
         for (const h of hs) {
           const [ha, hb, hy0, hy1] = h;
@@ -648,15 +651,537 @@ function buildCasa() {
 }
 
 // ---------------------------------------------------------------------------
+// Ayudas compartidas por los mapas de tienda
+// ---------------------------------------------------------------------------
+// Caja invisible con colisión (límites del mapa, coches…)
+function invisible(b, x0, y0, z0, x1, y1, z1, ao = false) {
+  b.box(x0, y0, z0, x1, y1, z1, 'nada', true);
+  Object.assign(b.solids[b.solids.length - 1], { hidden: true, ao });
+}
+
+// Valla del perímetro con paredes invisibles altas para no salir saltando
+function perimeter(b, x0, z0, x1, z1, m, h = 1.8, top = 12) {
+  b.box(x0, 0, z0 - 0.2, x1, h, z0, m);
+  b.box(x0, 0, z1, x1, h, z1 + 0.2, m);
+  b.box(x0 - 0.2, 0, z0, x0, h, z1, m);
+  b.box(x1, 0, z0, x1 + 0.2, h, z1, m);
+  invisible(b, x0 - 0.2, h, z0 - 0.2, x1 + 0.2, top, z0);
+  invisible(b, x0 - 0.2, h, z1, x1 + 0.2, top, z1 + 0.2);
+  invisible(b, x0 - 0.2, h, z0, x0, top, z1);
+  invisible(b, x1, h, z0, x1 + 0.2, top, z1);
+}
+
+// Coche aparcado: decoración + caja de colisión. alongZ: el coche mira a lo largo de z.
+function car(b, x, z, alongZ = true, flip = false) {
+  b.decor('coche', x, 0, z, (alongZ ? 0 : H) + (flip ? PI : 0));
+  const hx = alongZ ? 0.92 : 2.05, hz = alongZ ? 2.05 : 0.92;
+  invisible(b, x - hx, 0, z - hz, x + hx, 1.45, z + hz, true);
+}
+
+// Estantería de dos caras a lo largo de z (góndola). ys: alturas de las baldas (la primera es el zócalo).
+// Devuelve una función para llenar una balda: fill(side, nivel, ids, hueco)
+function gondola(b, cx, z0, z1, ys, depth = 0.45, top = 2.0, m = 'chapa_blanca', mb = 'repisa') {
+  const sp = 0.08;
+  b.box(cx - sp, 0, z0, cx + sp, top, z1, m);                                  // espalda
+  b.box(cx - sp - depth, 0, z0, cx + sp + depth, ys[0], z1, m);               // zócalo
+  for (const y of ys.slice(1)) b.box(cx - sp - depth, y - 0.04, z0, cx + sp + depth, y, z1, mb);
+  b.box(cx - sp - depth - 0.02, 0, z0 - 0.06, cx + sp + depth + 0.02, top, z0, m); // laterales
+  b.box(cx - sp - depth - 0.02, 0, z1, cx + sp + depth + 0.02, top, z1 + 0.06, m);
+  return (side, lv, ids, gap = 0.08, skip = 0.15) => {
+    const y = ys[lv], x = cx + side * (sp + depth / 2 + 0.01);
+    let z = z0 + 0.06;
+    let k = 0;
+    while (true) {
+      const id = ids[k % ids.length];
+      const def = PROPS[PROP_INDEX[id]];
+      const w = def.size[0];
+      if (z + w > z1 - 0.06) break;
+      if (b.rng() >= skip) b.prop(id, x, y, z + w / 2, side > 0 ? H : -H);
+      z += w + gap;
+      k++;
+    }
+  };
+}
+
+// Estantería pegada a una pared a lo largo de x, mirando a +z (dir = 1) o a -z (dir = -1).
+// ys: alturas de las baldas sobre base (la primera es el zócalo). Devuelve fill(nivel, ids, hueco, salto).
+function wallShelf(b, x0, x1, zw, dir, ys, depth = 0.5, top = 2.1, m = 'mueble', mb = 'repisa', base = 0) {
+  const za = dir > 0 ? zw : zw - depth, zb = dir > 0 ? zw + depth : zw;
+  b.box(x0, base, za, x1, base + ys[0], zb, m);
+  for (const y of ys.slice(1)) b.box(x0, base + y - 0.04, za, x1, base + y, zb, mb);
+  b.box(x0 - 0.06, base, za, x0, base + top, zb, m);
+  b.box(x1, base, za, x1 + 0.06, base + top, zb, m);
+  return (lv, ids, gap = 0.08, skip = 0.15) => {
+    const y = base + ys[lv], z = zw + dir * (depth / 2 + 0.01);
+    let x = x0 + 0.06, k = 0;
+    while (true) {
+      const id = ids[k % ids.length];
+      const w = PROPS[PROP_INDEX[id]].size[0];
+      if (x + w > x1 - 0.06) break;
+      if (b.rng() >= skip) b.prop(id, x + w / 2, y, z, dir > 0 ? 0 : PI);
+      x += w + gap;
+      k++;
+    }
+  };
+}
+
+// Igual, pero pegada a una pared a lo largo de z (en x = xw), mirando a +x (dir = 1) o a -x (dir = -1)
+function wallShelfZ(b, z0, z1, xw, dir, ys, depth = 0.5, top = 2.1, m = 'mueble', mb = 'repisa', base = 0) {
+  const xa = dir > 0 ? xw : xw - depth, xb = dir > 0 ? xw + depth : xw;
+  b.box(xa, base, z0, xb, base + ys[0], z1, m);
+  for (const y of ys.slice(1)) b.box(xa, base + y - 0.04, z0, xb, base + y, z1, mb);
+  b.box(xa, base, z0 - 0.06, xb, base + top, z0, m);
+  b.box(xa, base, z1, xb, base + top, z1 + 0.06, m);
+  return (lv, ids, gap = 0.08, skip = 0.15) => {
+    const y = base + ys[lv], x = xw + dir * (depth / 2 + 0.01);
+    let z = z0 + 0.06, k = 0;
+    while (true) {
+      const id = ids[k % ids.length];
+      const w = PROPS[PROP_INDEX[id]].size[0];
+      if (z + w > z1 - 0.06) break;
+      if (b.rng() >= skip) b.prop(id, x, y, z + w / 2, dir > 0 ? H : -H);
+      z += w + gap;
+      k++;
+    }
+  };
+}
+
+// Mostrador o mesa maciza con tapa de otro material
+function counter(b, x0, z0, x1, z1, h, side = 'mueble', top = 'encimera') {
+  b.box(x0, 0, z0, x1, h, z1, { py: top, ny: side, px: side, nx: side, pz: side, nz: side });
+}
+
+// ---------------------------------------------------------------------------
+// MAPA 2: Supermercado
+// ---------------------------------------------------------------------------
+function buildSuper() {
+  const b = new MapBuilder('super');
+  const L0 = 0, L1 = 3.0, ROOF = 5.2;
+  b.levels = [L0, L1, ROOF];
+  const IN = 'pared_super', OUT = 'chapa', HG = 'hormigon';
+  const door = (a, w, h = 2.6) => [a, a + w, L0, L0 + h];
+
+  // ----- Suelos -----
+  b.floor(-4, -12, 34, 0, 0, 'asfalto', 'tierra');   // aparcamiento
+  b.floor(-4, 0, 0, 28, 0, 'asfalto', 'tierra');     // callejón oeste
+  b.floor(30, 0, 34, 28, 0, 'asfalto', 'tierra');    // muelle este
+  b.floor(0, 0, 30, 20, 0, 'terrazo', 'tierra');     // sala de ventas
+  b.floor(0, 20, 30, 28, 0, HG, 'tierra');           // almacén
+  b.box(-4, 0, -1.6, 34, 0.12, 0, 'acera');          // acera delante de la tienda
+  perimeter(b, -4, -12, 34, 28, 'valla');
+
+  // ----- Paredes y techo -----
+  const y0 = -0.2, y1 = ROOF - 0.2;
+  b.wallX(0, -0.1, 30.1, y0, y1, OUT, IN, [door(12, 4, 2.8), [2, 9, 1.0, 2.6], [19, 27, 1.0, 2.6]]);
+  b.wallX(28, -0.1, 30.1, y0, y1, HG, OUT);
+  b.wallZ(0, 0, 28, y0, y1, OUT, IN, [door(10.8, 1.4), door(23, 1.4)]);
+  b.wallZ(30, 0, 28, y0, y1, IN, OUT, [door(17, 1.4), door(21.5, 4, 3.4)]);
+  // Pared entre la sala y el almacén, con dos puertas batientes
+  b.wallX(20, 0.1, 29.9, L0, y1, IN, HG, [door(3, 2), door(25, 2)]);
+  b.floor(0, 0, 30, 28, ROOF, 'chapa', 'yeso');      // techo
+
+  // ----- Cajas registradoras (cerca de la entrada) -----
+  for (const x of [3.5, 7.5, 20.5, 24.5]) {
+    counter(b, x, 2.4, x + 0.9, 5.0, 0.9, 'chapa_blanca', 'cinta');
+    b.prop('caja_registradora', x + 0.45, 0.9, 4.6, -H);
+    b.prop('bolsa_compra', x + 0.45, 0.9, 3.2, b.rng() * 6);
+    b.prop('papelera', x + 1.3, 0, 4.7);
+  }
+  b.prop('monitor', 4.0, 0.9, 2.7, -H);
+  b.prop('silla_oficina', 8.95, 0, 4.0, -H, 1);
+  b.prop('silla_oficina', 21.95, 0, 3.6, -H, 0);
+
+  // ----- Góndolas (pasillos) -----
+  const ys = [0.14, 0.64, 1.14, 1.64];
+  const temas = [
+    [['lata', 'lata', 'tarro'], ['caja_cereales', 'galletero'], ['lata', 'ketchup'], ['caja_cereales']],
+    [['garrafa', 'botella_agua'], ['botella_agua', 'botella_aceite'], ['botella_leche', 'brick_leche'], ['botella_aceite', 'ketchup']],
+    [['bolsa_patatas', 'caja_cereales'], ['bolsa_patatas'], ['galletero', 'tarro', 'cafetera'], ['bolsa_patatas', 'lata']],
+    [['paquete_papel'], ['detergente', 'detergente', 'cubo'], ['detergente', 'paquete_papel'], ['paquete_papel']],
+    [['caja_carton', 'paquete_papel'], ['brick_leche', 'tarro'], ['lata', 'caja_cereales'], ['garrafa', 'detergente']],
+  ];
+  [7, 11, 15, 19, 23].forEach((cx, gi) => {
+    const fill = gondola(b, cx, 7, 15.5, ys);
+    for (const side of [-1, 1]) for (let lv = 0; lv < 4; lv++) {
+      const ids = temas[gi][(lv + (side > 0 ? 1 : 0)) % 4];
+      fill(side, lv, ids, 0.3 + b.rng() * 0.3, 0.3);
+    }
+    b.decor('cartel_pasillo', cx, y1, 11.2, H);
+  });
+  // Islas de ofertas entre pasillos y frigoríficos
+  b.prop('palet_cajas', 13.0, 0, 17.4, 0);
+  b.prop('palet_cajas', 17.4, 0, 17.4, 0.1);
+  b.prop('palet', 9.0, 0, 17.4, 0);
+  for (const [x, z] of [[8.7, 17.2], [9.3, 17.6], [8.9, 17.7]]) b.prop('garrafa', x, 0.14, z, b.rng() * 6);
+  b.prop('caja_carton', 21.0, 0, 17.5, 0.2); b.prop('caja_carton', 21.0, 0.42, 17.5, -0.1);
+
+  // ----- Frigoríficos (pared norte de la sala) -----
+  const nev = wallShelf(b, 6.2, 23.8, 19.9, -1, [0.3, 0.8, 1.3, 1.8], 0.75, 2.3, 'chapa_blanca', 'chapa');
+  b.box(6.2, 2.3, 19.1, 23.8, 2.55, 19.9, 'chapa_blanca');
+  nev(0, ['queso', 'jamon'], 0.15, 0.2);
+  nev(1, ['brick_leche', 'brick_leche', 'botella_leche'], 0.08, 0.3);
+  nev(2, ['caja_huevos', 'queso'], 0.1, 0.3);
+  nev(3, ['lata', 'botella_agua', 'tarro'], 0.08, 0.35);
+
+  // ----- Frutería (oeste) -----
+  counter(b, 1.0, 7.5, 3.4, 10.5, 0.75, 'mueble', 'repisa');
+  counter(b, 1.0, 12.5, 3.4, 15.5, 0.75, 'mueble', 'repisa');
+  const frutaA = [['caja_manzanas', 1.6, 8.2], ['caja_naranjas', 2.7, 8.2], ['caja_naranjas', 1.6, 9.8], ['caja_manzanas', 2.7, 9.8]];
+  for (const [id, x, z] of frutaA) b.prop(id, x, 0.75, z, H);
+  b.prop('sandia', 1.7, 0.75, 13.2, 0.4); b.prop('sandia', 2.6, 0.75, 13.3, -0.3);
+  b.prop('pina', 1.5, 0.75, 14.3); b.prop('pina', 1.9, 0.75, 14.9, 1);
+  b.prop('platanos', 2.8, 0.75, 14.4, 0.6); b.prop('lechuga', 2.9, 0.75, 15.1);
+  b.prop('calabaza', 3.9, 0, 7.0, 0.3); b.prop('calabaza', 0.7, 0, 16.6);
+  b.prop('bascula', 3.9, 0, 11.6, H);
+  b.prop('cesta_compra', 3.9, 0, 16.6, 0.5);
+  b.prop('maceta', 0.6, 0, 6.2);
+  for (const z of [8.5, 14]) b.decor('fluorescente', 2.2, y1, z, H);
+
+  // ----- Panadería (este) -----
+  counter(b, 26.4, 8.0, 27.2, 16.0, 1.0, 'mueble', 'encimera');
+  b.prop('tarta', 26.8, 1.0, 9.0);
+  b.prop('barra_pan', 26.8, 1.0, 10.5, H); b.prop('barra_pan', 26.85, 1.0, 11.4, H + 0.1);
+  b.prop('rosquilla', 26.8, 1.0, 12.4); b.prop('rosquilla', 26.7, 1.0, 12.7); b.prop('rosquilla', 26.95, 1.0, 12.55);
+  b.prop('bascula', 26.8, 1.0, 14.2, -H);
+  b.prop('caja_registradora', 26.8, 1.0, 15.4, -H);
+  const pan = (() => {
+    const ysP = [0.2, 0.75, 1.3, 1.85];
+    b.box(29.3, 0, 8.0, 29.9, ysP[0], 16.0, 'mueble');
+    for (const y of ysP.slice(1)) b.box(29.3, y - 0.04, 8.0, 29.9, y, 16.0, 'repisa');
+    return ysP;
+  })();
+  for (let z = 8.5; z < 15.6; z += 0.75) b.prop('barra_pan', 29.6, pan[1], z, H + (b.rng() - 0.5) * 0.1);
+  for (let z = 8.4; z < 15.8; z += 0.5) if (b.rng() < 0.75) b.prop('rosquilla', 29.55, pan[2], z);
+  b.prop('bolsa_compra', 29.6, pan[3], 9.0, -H); b.prop('bolsa_compra', 29.6, pan[3], 12.0, -H); b.prop('galletero', 29.6, pan[3], 14.0);
+  b.prop('bolsa_compra', 29.6, pan[0], 13.5, -H);
+  b.prop('cubo_fregona', 28.3, 0, 6.8, 0.5);
+  b.prop('senal_suelo', 25.0, 0, 6.4, 0.8);
+
+  // ----- Entrada -----
+  for (let i = 0; i < 5; i++) b.prop('carrito', 12.6 + i * 0.12, 0, 1.4 + i * 0.32, 0, 0);
+  for (let i = 0; i < 3; i++) b.prop('cesta_compra', 16.4, i * 0.21, 1.0, 0.05 * i);
+  b.prop('maquina_bebidas', 10.5, 0, 0.5);
+  b.prop('extintor', 1.0, 0, 0.3);
+  b.prop('extintor', 29.6, 0, 19.0);
+  b.prop('papelera', 16.8, 0, 2.2);
+  b.prop('senal_suelo', 14.0, 0, 6.0, 0.3);
+  for (const z of [3, 6.4, 11, 17.6]) for (const x of [4, 10, 16, 22, 27]) b.decor('fluorescente', x, y1, z, H);
+  b.decor('letrero_super', 14, 3.9, -0.1, PI);
+
+  // ----- Almacén -----
+  b.floor(0.1, 20.1, 9.0, 27.9, L1, 'tablas', HG);   // altillo de la oficina
+  b.stairs(9 + 15 * 0.375, 20.4, 'x-', 1.2, L0, L1);
+  b.rail(9.0, 21.7, 9.0, 27.9, L1);
+  b.box(0.1, 0, 26.9, 0.5, L1 - 0.2, 27.3, 'chapa');   // columnas del altillo
+  b.box(8.6, 0, 26.9, 9.0, L1 - 0.2, 27.3, 'chapa');
+  b.box(8.6, 0, 22.1, 9.0, L1 - 0.2, 22.5, 'chapa');
+  // Oficina del altillo
+  const mesa = b.prop('mesa_oficina', 3.0, L1, 26.9, PI);
+  b.on(mesa, 'monitor', 0.2, 0);
+  b.prop('silla_oficina', 3.1, L1, 25.9, 0.2);
+  b.prop('archivador', 0.5, L1, 23.0, H);
+  b.prop('archivador', 0.5, L1, 23.6, H);
+  b.prop('dispensador_agua', 6.0, L1, 27.5);
+  b.prop('papelera', 5.2, L1, 27.5);
+  b.prop('caja_carton', 7.9, L1, 26.9, 0.2); b.prop('caja_carton', 8.0, L1, 26.4, -0.3);
+  const mesa2 = b.prop('mesa_oficina', 5.5, L1, 22.0, H);
+  b.on(mesa2, 'caja_registradora', 0.1, 0); b.on(mesa2, 'libros_pila', -0.4, 0.1, 0.3);
+  b.prop('silla_oficina', 6.4, L1, 22.2, -H);
+  // Debajo del altillo: cuarto de limpieza y bidones
+  b.prop('cubo_fregona', 1.0, 0, 27.3, 0.3);
+  b.prop('bidon', 2.0, 0, 27.3); b.prop('bidon', 2.65, 0, 27.4);
+  b.prop('cubo', 0.6, 0, 25.0); b.prop('cono_trafico', 6.6, 0, 26.0); b.prop('cono_trafico', 7.2, 0, 26.4, 0.4);
+  b.prop('palet', 4.8, 0, 24.9, H);
+  for (const [x, z, n] of [[1.0, 21.5, 2], [1.6, 22.4, 1], [6.8, 21.4, 3]]) for (let i = 0; i < n; i++) b.prop('caja_carton', x, i * 0.42, z, b.rng() * 0.5 - 0.25);
+  // Estanterías de palés (dos alturas transitables)
+  const rack = (x0, x1, z0, z1) => {
+    for (let x = x0; x <= x1 + 0.01; x += 3) b.box(x - 0.05, 0, z0, x + 0.05, L1 + 1.2, z0 + 0.1, 'chapa'), b.box(x - 0.05, 0, z1 - 0.1, x + 0.05, L1 + 1.2, z1, 'chapa');
+    b.box(x0 - 0.05, 1.44, z0, x1 + 0.05, 1.5, z1, 'chapa');
+    b.box(x0 - 0.05, L1 - 0.06, z0, x1 + 0.05, L1, z1, 'chapa');
+  };
+  rack(12, 24, 23.4, 24.6);
+  rack(11, 29, 26.6, 27.8);
+  const pal = (x, y, z, id = 'palet_cajas') => b.prop(id, x, y, z, 0);
+  for (const x of [13.5, 19.5, 22.5]) pal(x, 1.5, 24.0);
+  for (const x of [16.5]) pal(x, 0, 24.0);
+  for (const x of [13.5, 22.5]) pal(x, L1, 24.0);
+  pal(18.0, L1, 24.0, 'palet');
+  for (const x of [12.5, 18.5, 24.5]) pal(x, 1.5, 27.2);
+  for (const x of [15.5, 27.5]) pal(x, 0, 27.2);
+  for (const x of [15.5, 21.5, 27.5]) pal(x, L1, 27.2);
+  b.prop('caja_carton', 21.5, 1.5, 27.2); b.prop('bidon', 12.5, L1, 27.2); b.prop('garrafa', 24.2, L1, 27.0);
+  // Suelo del almacén
+  b.prop('carretilla_mano', 23.6, 0, 21.2, -0.4);
+  b.prop('palet', 18.0, 0, 21.9, 0.1); b.prop('palet', 18.0, 0.14, 21.9, -0.05); b.prop('palet', 18.0, 0.28, 21.95, 0.08);
+  b.prop('palet_cajas', 21.7, 0, 22.0, H);
+  b.prop('bidon', 28.9, 0, 20.8); b.prop('bidon', 29.3, 0, 21.6, 0, 1);
+  b.prop('caja_carton', 25.0, 0, 25.6, 0.3); b.prop('caja_carton', 25.6, 0, 25.4, -0.2);
+  b.prop('cubo', 10.6, 0, 26.1); b.prop('extintor', 10.4, 0, 27.6);
+  for (const x of [4, 12, 20, 26]) b.decor('fluorescente', x, y1, 24.5, 0);
+
+  // ----- Exterior: aparcamiento, callejones y muelle -----
+  for (const [x, z, a, f] of [[1.5, -7, true, false], [7.5, -7.2, true, true], [22.5, -6.8, true, false], [28.5, -7.1, true, true]]) car(b, x, z, a, f);
+  for (let x = 0; x <= 33; x += 3) b.decor('raya', x, 0, -7, 0);
+  b.prop('carrito', 20.6, 0, -3.6, 0.6); b.prop('carrito', 18.6, 0, -8.6, 2.2);
+  b.prop('carrito', 6.0, 0, -10.6, -0.4);
+  b.prop('cono_trafico', 12.0, 0, -10.5); b.prop('cono_trafico', 13.0, 0, -10.6, 0.5); b.prop('cono_trafico', 27.0, 0, -3.0);
+  b.prop('banco_jardin', 6.0, 0.12, -1.0, PI); b.prop('banco_jardin', 22.5, 0.12, -1.0, PI);
+  b.prop('papelera', 8.0, 0.12, -1.1); b.prop('papelera', 20.3, 0.12, -1.1);
+  b.prop('maceta', 11.0, 0.12, -0.8); b.prop('maceta', 17.0, 0.12, -0.8);
+  b.prop('contenedor', -2.0, 0, 4.0, H); b.prop('contenedor', -2.0, 0, 6.2, H, 1); b.prop('contenedor', -2.0, 0, 19.0, H, 2);
+  b.prop('bidon', -3.2, 0, 26.6); b.prop('palet', -2.2, 0, 23.0, H); b.prop('caja_carton', -1.0, 0, 9.0, 0.4);
+  b.prop('cubo', -3.4, 0, 14.4); b.prop('bolsa_compra', -0.6, 0, 16.0, 1.2);
+  // Muelle de carga
+  b.prop('palet_cajas', 32.6, 0, 24.0, H); b.prop('palet_cajas', 32.6, 0, 25.4, H);
+  b.prop('palet', 31.2, 0, 19.0); b.prop('palet', 31.2, 0.14, 19.0, 0.1);
+  b.prop('contenedor', 32.8, 0, 14.0, -H); b.prop('contenedor', 32.8, 0, 3.0, -H, 2);
+  b.prop('bidon', 33.3, 0, 7.0); b.prop('bidon', 33.3, 0, 7.7, 0, 2); b.prop('cono_trafico', 31.0, 0, 27.0);
+  b.prop('carretilla_mano', 31.3, 0, 21.0, 0.6);
+  b.prop('caja_carton', 33.2, 0, 10.8, 0.2); b.prop('caja_carton', 33.2, 0, 11.4, -0.3);
+  for (const [x, z] of [[-3, -11], [33, -11], [-3, -1.2], [33, -1.2], [16, -11.2]]) b.decor('farola', x, 0, z);
+  b.tree(-2.6, -9.6); b.tree(32.5, -9.8, 'pino');
+  for (const [x, z] of [[-3, -4], [33, -4.5], [5.6, -11.3], [22, -11.3]]) b.decor('arbusto', x, 0, z, b.rng() * 6);
+
+  return {
+    id: 'super',
+    name: 'Supermercado',
+    desc: 'Pasillos, cajas, almacén con altillo y aparcamiento.',
+    dark: false,
+    music: 'super',
+    indoor: [-0.4, -0.4, 30.4, 28.4],
+    outside: { ground: '#9fcf86', hill: '#a8d895' },
+    sky: { top: '#4fb0ff', bottom: '#e2f4ff', fog: '#d6eeff', fogNear: 60, fogFar: 160 },
+    sun: { color: '#fff6e4', intensity: 1.55, ambient: 1.1 },
+    levels: [L0, L1, ROOF],
+    bounds: { min: [-4, -1, -12], max: [34, 12, 28] },
+    spawns: {
+      hunter: [[12, 0, -4], [14, 0, -3], [16, 0, -4], [18, 0, -3], [13, 0, -9], [17, 0, -9.5]],
+      prop: [[14, 0, 9], [5, 0, 11], [25, 0, 12], [15.2, 0, 17.4], [3, 0, 18], [27, 0, 18.5], [12, 0, 22.4], [24, 0, 25.5], [4, L1, 24.5], [2, 0, 23.6]],
+    },
+    solids: b.solids,
+    props: b.props,
+    deco: b.deco,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// MAPA 3: Juguetería de noche (oscuro: se juega con linterna)
+// ---------------------------------------------------------------------------
+function buildJugueteria() {
+  const b = new MapBuilder('jugueteria');
+  const L0 = 0, L1 = 3.4, TOP = 6.8;
+  b.levels = [L0, L1, TOP];
+  const IN = 'pared_noche', OUT = 'fachada_tienda', SUELO = 'suelo_juguetes';
+  const door = (a, w, h = 2.4) => [a, a + w, L0, L0 + h];
+
+  // ----- Calle, aceras y callejones -----
+  b.floor(-4, -10, 26, -4.5, 0, 'asfalto', 'tierra');
+  b.box(-4, 0, -4.5, 26, 0.12, 0, 'acera');
+  b.floor(-4, 0, 0, 20, 0, 'acera', 'tierra');
+  b.floor(22, 0, 26, 20, 0, 'acera', 'tierra');
+  b.floor(0, 18, 22, 20, 0, 'asfalto', 'tierra');
+  perimeter(b, -4, -10, 26, 20, 'valla');
+  // Edificios al otro lado de la calle (solo fondo)
+  b.box(-6, 0, -16, 28, 10, -10.4, 'fachada2');
+  for (let x = -2; x <= 24; x += 3.2) for (const y of [3.2, 6.4]) if (b.rng() < 0.55) b.decor('ventana_luz', x, y, -10.38, 0);
+
+  // ----- Tienda -----
+  b.floor(0, 0, 22, 18, 0, SUELO, 'tierra');
+  const y0 = -0.2, y1 = TOP - 0.2;
+  b.wallX(0, -0.1, 22.1, y0, y1, OUT, IN, [door(9, 4, 2.8), [1.5, 7.5, 0.7, 2.7], [14.5, 20.5, 0.7, 2.7], [2, 7, L1 + 0.9, L1 + 2.4], [15, 20, L1 + 0.9, L1 + 2.4]]);
+  b.wallX(18, -0.1, 22.1, y0, y1, IN, OUT, [door(10, 1.4)]);
+  b.wallZ(0, 0, 18, y0, y1, OUT, IN, [door(8, 1.4)]);
+  b.wallZ(22, 0, 18, y0, y1, IN, OUT, [[11, 13, 1.0, 2.6]]);
+  // Pared de la trastienda (planta baja)
+  b.wallX(14.5, 0.1, 21.9, L0, L1 - 0.2, IN, 'hormigon', [door(2, 1.4), door(18.6, 1.4)]);
+  // Altillo alrededor de un hueco central (de 6 a 16 en x, de 5 a 13 en z)
+  b.floor(0, 0, 22, 5, L1, SUELO, 'yeso');
+  b.floor(0, 13, 22, 18, L1, SUELO, 'yeso');
+  b.floor(0, 5, 6, 13, L1, SUELO, 'yeso');
+  b.floor(16, 5, 22, 13, L1, SUELO, 'yeso');
+  b.floor(0, 0, 22, 18, TOP, 'chapa', 'yeso');      // techo
+  // Escaleras (una a cada lado del hueco) y barandillas
+  const run = b.stairs(6.2, 13 - 17 * 0.375, 'z+', 1.2, L0, L1);
+  b.stairs(14.6, 5 + run, 'z-', 1.2, L0, L1);
+  b.rail(7.4, 13, 16, 13, L1);
+  b.rail(6, 5, 14.6, 5, L1);
+  b.rail(6, 5, 6, 13, L1);
+  b.rail(16, 5, 16, 13, L1);
+
+  // ----- Planta baja: escaparates -----
+  counter(b, 1.5, 0.1, 7.5, 1.3, 0.6, 'mueble', 'repisa');
+  counter(b, 14.5, 0.1, 20.5, 1.3, 0.6, 'mueble', 'repisa');
+  b.prop('osito', 2.3, 0.6, 0.7, 0.2); b.prop('robot', 3.4, 0.6, 0.7, -0.2); b.prop('cohete', 4.5, 0.6, 0.7);
+  b.prop('caja_regalo', 5.6, 0.6, 0.7, 0.3); b.prop('coche_juguete', 6.7, 0.6, 0.7, 0.6);
+  b.prop('casa_munecas', 15.6, 0.6, 0.7); b.prop('dinosaurio', 17.2, 0.6, 0.7, 1.2);
+  b.prop('unicornio', 18.4, 0.6, 0.7, -0.5); b.prop('lampara_luna', 19.6, 0.6, 0.7);
+  b.prop('estrella_luz', 16.6, 0.6, 1.05, 0.1);
+
+  // ----- Planta baja: estanterías -----
+  const ysT = [0.2, 0.75, 1.3, 1.85];
+  const oeste1 = wallShelfZ(b, 1.6, 7.6, 0.1, 1, ysT, 0.5, 2.3);
+  oeste1(0, ['pelota', 'caja_regalo'], 0.12, 0.2); oeste1(1, ['cubo_letras', 'peonza', 'torre_bloques'], 0.1, 0.2);
+  oeste1(2, ['juego_mesa', 'caja_musica'], 0.1, 0.2); oeste1(3, ['guitarra_juguete', 'cohete'], 0.15, 0.2);
+  const oeste2 = wallShelfZ(b, 9.8, 14.2, 0.1, 1, ysT, 0.5, 2.3);
+  oeste2(0, ['tambor', 'cubo_playa'], 0.1, 0.2); oeste2(1, ['xilofono', 'mochila'], 0.1, 0.2);
+  oeste2(2, ['hucha', 'muneca', 'patito'], 0.1, 0.2); oeste2(3, ['globo_terraqueo', 'caja_sorpresa'], 0.1, 0.2);
+  const fondo1 = wallShelf(b, 4.4, 9.6, 14.4, -1, ysT, 0.5, 2.3);
+  fondo1(0, ['caja_regalo', 'pelota'], 0.12, 0.2); fondo1(1, ['coche_juguete', 'tren_juguete'], 0.12, 0.2);
+  fondo1(2, ['robot', 'piano_juguete'], 0.1, 0.2); fondo1(3, ['avion_juguete', 'muneca_trapo'], 0.1, 0.2);
+  const fondo2 = wallShelf(b, 12.0, 17.6, 14.4, -1, ysT, 0.5, 2.3);
+  fondo2(0, ['tambor', 'juego_mesa'], 0.12, 0.2); fondo2(1, ['osito', 'conejo_peluche'], 0.1, 0.2);
+  fondo2(2, ['gato_peluche', 'hucha'], 0.1, 0.2); fondo2(3, ['lampara_luna', 'estrella_luz'], 0.12, 0.2);
+
+  // ----- Planta baja: mesas y mostrador -----
+  counter(b, 2.0, 3.0, 4.4, 4.4, 0.8, 'mueble', 'repisa');
+  b.prop('coche_juguete', 2.5, 0.8, 3.4, 0.4); b.prop('coche_juguete', 3.3, 0.8, 3.5, -0.3); b.prop('tren_juguete', 3.9, 0.8, 3.7, 0.1);
+  b.prop('camion_juguete', 2.7, 0.8, 4.0, H);
+  counter(b, 2.0, 10.4, 4.4, 11.8, 0.8, 'mueble', 'repisa');
+  b.prop('juego_mesa', 2.6, 0.8, 10.8, 0.2); b.prop('xilofono', 3.6, 0.8, 10.8); b.prop('piano_juguete', 2.7, 0.8, 11.4, PI);
+  b.prop('caja_musica', 3.8, 0.8, 11.4, -0.4);
+  counter(b, 19.5, 6.0, 20.3, 10.0, 1.0, 'mueble', 'encimera');
+  b.prop('caja_registradora', 19.9, 1.0, 7.0, -H); b.prop('monitor', 19.9, 1.0, 8.4, -H); b.prop('hucha', 19.9, 1.0, 9.5, -H);
+  b.prop('silla_oficina', 21.2, 0, 8.0, -H, 2);
+  b.prop('papelera', 21.4, 0, 6.2);
+  b.prop('extintor', 21.7, 0, 13.8); b.prop('extintor', 0.4, 0, 0.4);
+  b.prop('maceta', 8.4, 0, 0.5); b.prop('maceta', 13.6, 0, 0.5);
+  b.prop('caballito', 5.0, 0, 9.0, 1.2);
+  b.prop('triciclo', 17.4, 0, 12.2, 2.4);
+  b.prop('pelota_saltarina', 17.0, 0, 6.0); b.prop('pelota_saltarina', 18.0, 0, 6.6, 1, 2);
+  b.prop('papelera', 10.8, 0, 13.7);
+
+  // ----- Castillo de juegos en el hueco central -----
+  const CM = 'fachada_tienda';
+  const cx0 = 9.0, cx1 = 13.2, cz0 = 7.4, cz1 = 11.0;
+  for (const [x, z] of [[cx0, cz0], [cx1 - 0.9, cz0], [cx0, cz1 - 0.9], [cx1 - 0.9, cz1 - 0.9]]) {
+    b.box(x, 0, z, x + 0.9, 2.2, z + 0.9, CM);
+    b.decor('torre_tejado', x + 0.45, 2.2, z + 0.45, 0);
+  }
+  b.box(cx0 + 0.9, 0, cz1 - 0.6, cx1 - 0.9, 1.4, cz1 - 0.3, CM);             // muro norte
+  b.box(cx0, 0, cz0 + 0.9, cx0 + 0.3, 1.4, cz1 - 0.9, CM);                   // muro oeste
+  b.box(cx1 - 0.3, 0, cz0 + 0.9, cx1, 1.4, cz1 - 0.9, CM);                   // muro este
+  b.box(cx0 + 0.9, 0, cz0 + 0.3, 10.5, 1.4, cz0 + 0.6, CM);                  // muro sur con puerta
+  b.box(11.7, 0, cz0 + 0.3, cx1 - 0.9, 1.4, cz0 + 0.6, CM);
+  b.box(10.5, 1.9, cz0 + 0.3, 11.7, 2.2, cz0 + 0.6, CM);                     // dintel
+  b.prop('caja_sorpresa', 10.0, 0, 9.0); b.prop('dado_gigante', 12.2, 0, 9.6, 0.4); b.prop('torre_bloques', 11.0, 0, 9.8);
+  b.prop('cubo_letras', 10.2, 0, 10.0, 0.3); b.prop('cubo_letras', 10.4, 0, 9.85, -0.2, 2); b.prop('peonza', 11.8, 0, 8.6);
+  b.prop('osito', 11.9, 0, 9.0, -0.8);
+  b.decor('estrella_colgante', 11.1, y1, 9.2, 0);
+
+  // ----- Piscina de bolas -----
+  const pm = 'mueble';
+  b.box(17.5, 0, 1.7, 21.5, 0.6, 1.9, pm); b.box(17.5, 0, 4.5, 21.5, 0.6, 4.7, pm);
+  b.box(17.5, 0, 1.9, 17.7, 0.6, 4.5, pm); b.box(21.3, 0, 1.9, 21.5, 0.6, 4.5, pm);
+  for (let x = 17.95; x < 21.2; x += 0.42) for (let z = 2.15; z < 4.4; z += 0.42) {
+    if (b.rng() < 0.22) continue;
+    b.prop('pelota', x + (b.rng() - 0.5) * 0.1, 0, z + (b.rng() - 0.5) * 0.1, b.rng() * 6);
+  }
+
+  // ----- Trastienda -----
+  const almacen = wallShelf(b, 1.0, 9.0, 17.9, -1, [0.2, 0.9, 1.6, 2.3], 0.6, 2.7, 'chapa', 'chapa');
+  for (let lv = 0; lv < 4; lv++) almacen(lv, ['caja_carton', 'caja_regalo'], 0.1, 0.25);
+  b.prop('palet_cajas', 13.0, 0, 16.2);
+  b.prop('palet', 15.6, 0, 16.4); b.prop('palet', 15.6, 0.14, 16.4, 0.08);
+  for (const [x, z, n] of [[19.0, 16.8, 3], [21.2, 15.2, 1], [5.5, 15.4, 2], [12.4, 15.0, 1]]) for (let i = 0; i < n; i++) b.prop('caja_carton', x, i * 0.42, z, b.rng() * 0.4 - 0.2);
+  b.prop('carretilla_mano', 17.4, 0, 17.2, PI + 0.3);
+  b.prop('cubo_fregona', 20.8, 0, 17.3, 0.4);
+  b.prop('baul', 9.0, 0, 15.2, 0.1);
+  b.prop('caja_regalo', 14.0, 0, 15.1, 0.5);
+  b.decor('lampara_techo', 10, L1 - 0.2, 16, 0);
+
+  // ----- Altillo -----
+  // Lado sur: peluches grandes, casita y mesitas
+  b.prop('oso_gigante', 1.4, L1, 1.3, 0.6);
+  b.prop('tienda_juego', 20.6, L1, 1.5);
+  b.prop('casa_munecas', 11.0, L1, 0.5);
+  const m1 = b.prop('mesa_infantil', 6.5, L1, 2.6);
+  b.chairsAround(m1, 'silla_infantil', 1, true);
+  b.on(m1, 'juego_mesa', 0.1, 0); b.on(m1, 'lampara_luna', -0.25, 0.1);
+  const m2 = b.prop('mesa_infantil', 15.0, L1, 2.4, 0.1);
+  b.chairsAround(m2, 'silla_infantil', 1, false);
+  b.on(m2, 'peonza', 0.2, 0); b.on(m2, 'cubo_letras', -0.2, 0.05, 0.3);
+  b.prop('piano_juguete', 9.0, L1, 3.9, PI); b.prop('tambor', 12.8, L1, 3.4);
+  b.prop('cubo_letras', 3.4, L1, 4.0, 0.5); b.prop('cubo_letras', 3.6, L1, 4.2, -0.3); b.prop('torre_bloques', 4.2, L1, 3.2);
+  b.prop('dado_gigante', 18.4, L1, 3.6, 0.4);
+  // Lado norte: estantería de peluches
+  const pel = wallShelf(b, 1.0, 21.0, 17.9, -1, ysT, 0.5, 2.3, 'mueble', 'repisa', L1);
+  pel(0, ['osito', 'gato_peluche', 'conejo_peluche'], 0.1, 0.2); pel(1, ['unicornio', 'muneca_trapo', 'patito'], 0.1, 0.2);
+  pel(2, ['muneca', 'osito', 'conejo_peluche'], 0.1, 0.2); pel(3, ['estrella_luz', 'osito', 'lampara_luna'], 0.12, 0.25);
+  b.prop('dinosaurio', 4.0, L1, 15.2, 0.8); b.prop('dinosaurio', 15.6, L1, 15.0, -2.2, 2);
+  b.prop('caballito', 9.5, L1, 15.0, 0.3);
+  b.prop('baul', 19.6, L1, 14.6, PI);
+  b.prop('gato_peluche', 12.5, L1, 15.4, 2.0);
+  // Lado oeste: juguetes de construir, robots y cohetes
+  const rob = wallShelfZ(b, 5.6, 12.4, 0.1, 1, ysT, 0.5, 2.3, 'mueble', 'repisa', L1);
+  rob(0, ['tren_juguete', 'robot'], 0.1, 0.2); rob(1, ['robot', 'coche_juguete'], 0.1, 0.2);
+  rob(2, ['avion_juguete', 'globo_terraqueo'], 0.1, 0.2); rob(3, ['cohete', 'robot'], 0.15, 0.2);
+  b.prop('caja_sorpresa', 3.0, L1, 7.0); b.prop('robot', 2.4, L1, 10.8, 0.6, 1); b.prop('mochila', 4.6, L1, 11.8, 0.3);
+  b.prop('barco_juguete', 3.8, L1, 8.6, 1.2);
+  // Lado este: bicis, patinetes y deporte
+  b.prop('bici_infantil', 18.6, L1, 7.0, 0.2);
+  b.prop('triciclo', 20.4, L1, 6.4, -0.4);
+  b.prop('patinete', 21.4, L1, 9.8, 0, 1); b.prop('patinete', 20.9, L1, 9.9, 0.1, 3);
+  b.prop('monopatin', 17.4, L1, 11.4, 1.3);
+  b.prop('pelota_saltarina', 19.2, L1, 11.8); b.prop('pelota', 18.3, L1, 9.6); b.prop('pelota', 17.6, L1, 8.8, 0, 3);
+  b.prop('cubo_playa', 20.8, L1, 12.3, 0.4); b.prop('mochila', 21.5, L1, 11.2, -H);
+  // Luces del techo
+  for (const [x, z] of [[8, 6.5], [13.5, 7.2], [9.6, 11.8], [14.2, 11.4], [7.6, 9.5]]) b.decor('estrella_colgante', x, y1, z, b.rng() * 3);
+  b.decor('luna_colgante', 12.4, y1, 6.0, 0.3);
+  for (const [x, z] of [[3, 2.5], [11, 2.5], [19, 2.5], [3, 15.5], [11, 15.5], [19, 15.5], [3, 9], [19, 9]]) b.decor('lampara_techo', x, y1, z, 0);
+  for (const [x, z] of [[3, 6], [3, 12], [16, 3], [6, 3]]) b.decor('lampara_techo', x, L1 - 0.2, z, 0);
+
+  // ----- Calle -----
+  b.decor('neon_tienda', 11, 3.6, -0.1, PI);
+  car(b, 1.5, -7.6, false); car(b, 21.0, -7.4, false, true);
+  for (const x of [-2, 6, 16, 24]) b.decor('farola', x, 0.12, -3.9);
+  b.prop('banco_jardin', 4.0, 0.12, -3.6, 0); b.prop('banco_jardin', 18.0, 0.12, -3.6, 0);
+  b.prop('papelera', 7.4, 0.12, -3.7); b.prop('papelera', 14.6, 0.12, -3.7);
+  b.prop('maceta', 8.4, 0.12, -0.6); b.prop('maceta', 13.6, 0.12, -0.6);
+  b.prop('cono_trafico', 10.0, 0, -9.2); b.prop('cono_trafico', 11.0, 0, -9.3, 0.4);
+  b.prop('caja_regalo', 21.2, 0.12, -1.0, 0.4);
+  // Callejones
+  b.prop('contenedor', 4.0, 0, 19.2, 0); b.prop('contenedor', 16.0, 0, 19.2, 0, 2);
+  b.prop('caja_carton', 7.0, 0, 19.3, 0.3); b.prop('caja_carton', 7.6, 0, 19.4, -0.2);
+  b.prop('cubo', 13.0, 0, 19.5); b.prop('palet', 20.4, 0, 19.3);
+  b.prop('contenedor', 24.4, 0, 15.0, H, 1); b.prop('patinete', 23.2, 0, 4.0, 0.3);
+  b.prop('caja_carton', 24.8, 0, 8.0, 0.4); b.prop('cubo', 23.0, 0, 10.4);
+  b.prop('papelera', -2.4, 0, 3.0); b.prop('caja_carton', -2.0, 0, 13.0, 0.2); b.prop('palet', -2.6, 0, 16.4, H);
+  b.prop('maceta', -0.7, 0, 7.0); b.prop('maceta', -0.7, 0, 10.4);
+  for (const [x, z] of [[-3, 2], [24.8, 18.8], [-3, 18.8]]) b.decor('farola', x, 0, z);
+  b.tree(-2.8, -1.6, 'pino'); b.tree(24.8, -1.4);
+
+  return {
+    id: 'jugueteria',
+    name: 'Juguetería de noche',
+    desc: 'Oscuro: se juega con linterna. Altillo, castillo y trastienda.',
+    dark: true,
+    music: 'jugueteria',
+    indoor: [-0.4, -0.4, 22.4, 18.4],
+    outside: { ground: '#27304a', hill: '#222a44' },
+    sky: { top: '#0b0a26', bottom: '#2b2156', fog: '#17142f', fogNear: 30, fogFar: 110 },
+    sun: { color: '#a9b8ff', intensity: 0.55, ambient: 0.5 },
+    levels: [L0, L1, TOP],
+    bounds: { min: [-4, -1, -10], max: [26, 12, 20] },
+    spawns: {
+      hunter: [[6, 0, -7], [9, 0, -7], [12, 0, -7], [15, 0, -7], [8, 0, -8.5], [14, 0, -8.5]],
+      prop: [[11, 0, 3], [4.5, 0, 6.5], [11, 0, 12.2], [5, 0, 16.2], [17.6, 0, 9.4], [3, L1, 3.2], [19, L1, 9], [11, L1, 15.5], [3, L1, 9.2], [15, 0, 3.2]],
+    },
+    solids: b.solids,
+    props: b.props,
+    deco: b.deco,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Lista de mapas (orden de red: solo crece por el final)
 // ---------------------------------------------------------------------------
 export const MAP_IDS = ['casa', 'super', 'jugueteria'];
 export const MAP_INFO = {
   casa: { name: 'Casa de la abuela', desc: 'Salón, cocina, baño, dormitorio, desván y jardín.', ready: true },
-  super: { name: 'Supermercado', desc: 'Pasillos, cajas, almacén y parking.', ready: false },
-  jugueteria: { name: 'Juguetería de noche', desc: 'Oscuro: se juega con linterna.', ready: false },
+  super: { name: 'Supermercado', desc: 'Pasillos, cajas, almacén con altillo y aparcamiento.', ready: true },
+  jugueteria: { name: 'Juguetería de noche', desc: 'Oscuro, con linterna. Altillo, castillo y trastienda.', ready: true },
 };
-const BUILDERS = { casa: buildCasa };
+const BUILDERS = { casa: buildCasa, super: buildSuper, jugueteria: buildJugueteria };
 const cache = new Map();
 
 export function getMap(id) {

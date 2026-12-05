@@ -605,6 +605,7 @@ function orbitCamera(dt) {
 
 function draw(dt) {
   if (!renderer) return;
+  audio.music(session ? session.sim.map.music : null);
   if (!session || (isOnline() && session.sim.game.phase === PHASE.LOBBY)) {
     // Cámara fija para capturas automáticas (herramienta de desarrollo)
     if (debugCam && !session) {

@@ -247,3 +247,18 @@ test('el fin de ronda llega con su tabla y se vuelve a la sala', async () => {
   assert.equal(s.guests[0].sim.game.phase, PHASE.LOBBY);
   assert.ok(s.host.canStart(), 'se puede empezar otra');
 });
+
+test('el anfitrión cambia a los mapas nuevos y los invitados juegan en ellos', async () => {
+  const s = await sala(2);
+  for (const mapId of ['super', 'jugueteria']) {
+    assert.ok(s.host.setMap(mapId));
+    correr(s, 4);
+    for (const g of s.guests) { assert.equal(g.room.mapId, mapId); assert.equal(g.sim.map.id, mapId); }
+    assert.ok(s.host.startRound());
+    correr(s, 6);
+    for (const g of s.guests) { assert.equal(g.sim.game.phase, PHASE.HIDE); assert.ok(g.me.body); }
+    // volver a la sala para poder cambiar de mapa: se acaba la ronda a la fuerza
+    s.host.sim.game.phase = PHASE.LOBBY;
+    correr(s, 4);
+  }
+});

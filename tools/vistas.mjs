@@ -1,6 +1,6 @@
 // Herramienta de desarrollo: hace capturas del mapa desde varias cámaras fijas para comparar
 // la calidad gráfica. No forma parte del juego.
-// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas]
+// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas] [mapa: casa|super|jugueteria]
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const quality = process.argv[2] || 'alta';
+const mapId = process.argv[4] || 'casa';
 const outDir = path.resolve(process.argv[3] || path.join(root, 'tools', 'capturas', 'vistas'));
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -31,22 +32,47 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(`http://127.0.0.1:${server.address().port}/`);
 await page.waitForFunction(() => window.__escondecosas, null, { timeout: 30000 });
-await page.evaluate((q) => {
+await page.evaluate(async ([q, id]) => {
   window.__escondecosas.renderer.setQuality(q);
   document.querySelectorAll('.screen').forEach((s) => s.classList.add('hidden'));
-}, quality);
+  const { getMap } = await import('/js/maps.js');
+  if (window.__escondecosas.renderer.map?.id !== id) window.__escondecosas.renderer.loadMap(getMap(id));
+}, [quality, mapId]);
 
 const L1 = 3.2, L2 = 6.4;
-const VIEWS = {
-  fachada: { pos: [-13, 3.5, -9], look: [8, 3.5, 5] },
-  jardin: { pos: [25, 2.2, 19], look: [12, 2.5, 6] },
-  salon: { pos: [10.4, 1.6, 0.8], look: [3, 0.7, 6] },
-  cocina: { pos: [11.8, 1.6, 0.8], look: [18, 0.7, 6] },
-  recibidor: { pos: [7.4, 1.6, 8.8], look: [1, 1.4, 13] },
-  bano: { pos: [14.6, 1.6, 8.6], look: [19, 0.6, 13] },
-  dormitorio: { pos: [10.2, L1 + 1.6, 0.8], look: [3, L1 + 0.5, 3.5], focusY: L1 + 0.5 },
-  desvan: { pos: [18.5, L2 + 1.6, 12.5], look: [8, L2 + 0.5, 4], focusY: L2 + 0.5 },
+const ALL_VIEWS = {
+  casa: {
+    fachada: { pos: [-13, 3.5, -9], look: [8, 3.5, 5] },
+    jardin: { pos: [25, 2.2, 19], look: [12, 2.5, 6] },
+    salon: { pos: [10.4, 1.6, 0.8], look: [3, 0.7, 6] },
+    cocina: { pos: [11.8, 1.6, 0.8], look: [18, 0.7, 6] },
+    recibidor: { pos: [7.4, 1.6, 8.8], look: [1, 1.4, 13] },
+    bano: { pos: [14.6, 1.6, 8.6], look: [19, 0.6, 13] },
+    dormitorio: { pos: [10.2, L1 + 1.6, 0.8], look: [3, L1 + 0.5, 3.5], focusY: L1 + 0.5 },
+    desvan: { pos: [18.5, L2 + 1.6, 12.5], look: [8, L2 + 0.5, 4], focusY: L2 + 0.5 },
+  },
+  super: {
+    fachada: { pos: [3, 3, -11], look: [15, 2.5, 0] },
+    entrada: { pos: [14, 1.7, 0.6], look: [14, 0.8, 10] },
+    pasillo: { pos: [9, 1.6, 6], look: [9, 0.8, 16] },
+    cajas: { pos: [27, 2.2, 6.5], look: [14, 0.6, 2] },
+    fruteria: { pos: [6, 1.7, 17], look: [1.5, 0.6, 9] },
+    almacen: { pos: [28.5, 2.2, 21], look: [12, 1.5, 25] },
+    altillo: { pos: [8.4, 3 + 1.6, 21], look: [1, 3.4, 26], focusY: 3.4 },
+    muelle: { pos: [33, 2.5, -4], look: [31, 1, 20] },
+  },
+  jugueteria: {
+    calle: { pos: [-2, 2.5, -9], look: [11, 2.5, 0] },
+    entrada: { pos: [11, 1.7, 0.6], look: [11, 1.2, 10] },
+    castillo: { pos: [7.4, 1.8, 4.4], look: [11, 1, 9] },
+    bolas: { pos: [15.2, 1.8, 6.4], look: [19.5, 0.3, 2.8] },
+    trastienda: { pos: [20, 1.7, 15.2], look: [8, 1, 16.5] },
+    altillo_sur: { pos: [20, 3.4 + 1.6, 4], look: [4, 3.4 + 0.5, 1.5], focusY: 3.9 },
+    altillo_norte: { pos: [2.5, 3.4 + 1.6, 13.4], look: [16, 3.4 + 0.6, 16.5], focusY: 3.9 },
+    atrio: { pos: [17, 3.4 + 1.7, 4.6], look: [9, 0.5, 11], focusY: 3.9 },
+  },
 };
+const VIEWS = ALL_VIEWS[mapId];
 const report = {};
 for (const [name, v] of Object.entries(VIEWS)) {
   await page.evaluate((c) => window.__escondecosas.setDebugCam(c), v);

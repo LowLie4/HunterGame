@@ -7,6 +7,7 @@ const cyl = (c, x, y, z, rt, rb, h, n = 12, r) => ({ s: 'cyl', c, p: [x, y, z], 
 const sph = (c, x, y, z, rad, k, r) => ({ s: 'sph', c, p: [x, y, z], d: [rad], k, r });
 const ico = (c, x, y, z, rad, k, r) => ({ s: 'ico', c, p: [x, y, z], d: [rad], k, r });
 const cone = (c, x, y, z, rad, h, n = 12, r) => ({ s: 'cone', c, p: [x, y, z], d: [rad, h], n, r });
+const tor = (c, x, y, z, rad, tube, r, a) => ({ s: 'tor', c, p: [x, y, z], d: [rad, tube], r, a });
 
 export const DECOR = {
   arbol: { ground: true, parts: [
@@ -83,4 +84,68 @@ export const DECOR = {
     sph('#ff8fc1', -0.4, 0.6, 0.41, 0.045), sph('#ffffff', 0.3, 0.75, 0.41, 0.045), sph('#ffd23f', 0.75, 0.45, -0.41, 0.045),
     sph('#ffffff', -0.8, 0.4, -0.41, 0.045),
   ] },
+  // ----- Supermercado -----
+  // Coche aparcado (lleva colisión aparte, ver MapBuilder.car)
+  coche: { ground: true, parts: [
+    rbox('#ffffff', 0, 0.55, 0, 1.8, 0.7, 4.0, 0.25),
+    rbox('#ffffff', 0, 1.15, -0.2, 1.6, 0.6, 2.2, 0.22),
+    box('#9fd8ff', 0, 1.15, 0.92, 1.45, 0.45, 0.05, [-0.45, 0, 0]),
+    box('#9fd8ff', 0, 1.15, -1.32, 1.45, 0.42, 0.05, [0.45, 0, 0]),
+    box('#9fd8ff', 0.81, 1.15, -0.2, 0.02, 0.4, 1.9),
+    box('#9fd8ff', -0.81, 1.15, -0.2, 0.02, 0.4, 1.9),
+    ...[[-0.82, 1.3], [0.82, 1.3], [-0.82, -1.3], [0.82, -1.3]].flatMap(([x, z]) => [
+      cyl('#33292b', x, 0.34, z, 0.34, 0.34, 0.24, 14, [0, 0, Math.PI / 2]),
+      cyl('#d7dde3', x * 1.04, 0.34, z, 0.16, 0.16, 0.2, 10, [0, 0, Math.PI / 2]),
+    ]),
+    { ...sph('#fff3b0', 0.6, 0.62, 2.0, 0.12, [1, 0.7, 0.3]), e: 0.6 },
+    { ...sph('#fff3b0', -0.6, 0.62, 2.0, 0.12, [1, 0.7, 0.3]), e: 0.6 },
+    sph('#ef4b4b', 0.65, 0.65, -2.0, 0.1, [1, 0.6, 0.3]), sph('#ef4b4b', -0.65, 0.65, -2.0, 0.1, [1, 0.6, 0.3]),
+    box('#5c6670', 0, 0.32, 2.02, 1.7, 0.16, 0.08), box('#5c6670', 0, 0.32, -2.02, 1.7, 0.16, 0.08),
+  ] },
+  // Fluorescente colgado del techo (el origen está en el techo)
+  fluorescente: { fine: true, parts: [
+    cyl('#5c6670', -0.6, -0.15, 0, 0.008, 0.008, 0.3, 4), cyl('#5c6670', 0.6, -0.15, 0, 0.008, 0.008, 0.3, 4),
+    box('#e8edf2', 0, -0.32, 0, 1.6, 0.06, 0.26),
+    { ...box('#f4fbff', 0, -0.36, 0, 1.5, 0.03, 0.18), e: 0.95 },
+  ] },
+  // Letrero luminoso del súper (centrado en su parte de atrás, mirando a +z)
+  letrero_super: { parts: [
+    rbox('#4a9df8', 0, 0, 0.1, 6.0, 1.1, 0.2, 0.1),
+    { ...rbox('#ffffff', 0, 0, 0.21, 5.6, 0.8, 0.04, 0.08), e: 0.5 },
+    ...[-2.2, -1.1, 0, 1.1, 2.2].map((x, i) => ({ ...sph(['#ef4b4b', '#ffd23f', '#5cc96b', '#ff9a3c', '#9b6bf2'][i], x, 0, 0.24, 0.3, [1, 1, 0.2]), e: 0.4 })),
+  ] },
+  // Raya blanca del aparcamiento
+  raya: { fine: true, ground: true, parts: [box('#f4f4f4', 0, 0.006, 0, 0.12, 0.012, 4.6)] },
+  // Cartel colgante de pasillo
+  cartel_pasillo: { fine: true, parts: [
+    cyl('#5c6670', -0.4, -0.3, 0, 0.006, 0.006, 0.6, 4), cyl('#5c6670', 0.4, -0.3, 0, 0.006, 0.006, 0.6, 4),
+    rbox('#ffd23f', 0, -0.75, 0, 1.2, 0.4, 0.05, 0.05),
+    box('#33292b', 0, -0.75, 0.03, 0.7, 0.08, 0.01), box('#33292b', 0, -0.75, -0.03, 0.7, 0.08, 0.01),
+  ] },
+  // ----- Juguetería de noche -----
+  // Estrella colgante que brilla (el origen está en el techo)
+  estrella_colgante: { fine: true, parts: [
+    cyl('#c9c2e8', 0, -0.4, 0, 0.004, 0.004, 0.8, 4),
+    ...[0, 1, 2, 3, 4].map((i) => ({ ...cone('#ffe14d', Math.sin(i * 1.2566) * 0.12, -0.95 + Math.cos(i * 1.2566) * 0.12, 0, 0.07, 0.16, 4, [0, 0, -i * 1.2566]), e: 0.95 })),
+    { ...sph('#ffe14d', 0, -0.95, 0, 0.1, [1, 1, 0.45]), e: 0.95 },
+  ] },
+  // Luna de papel colgante
+  luna_colgante: { fine: true, parts: [
+    cyl('#c9c2e8', 0, -0.5, 0, 0.004, 0.004, 1.0, 4),
+    { ...sph('#fff3b0', 0, -1.3, 0, 0.32, [1, 1, 0.35]), e: 0.95 },
+  ] },
+  // Letrero de neón de la juguetería (mirando a +z)
+  neon_tienda: { parts: [
+    rbox('#3a2a66', 0, 0, 0.06, 5.2, 1.2, 0.12, 0.12),
+    ...[-1.9, -0.95, 0, 0.95, 1.9].map((x, i) => ({ ...tor(['#ff8fc1', '#7fe0ff', '#ffe14d', '#9be8a8', '#d8b4ff'][i], x, 0, 0.14, 0.3, 0.05), e: 1 })),
+    { ...box('#ff8fc1', 0, -0.48, 0.14, 4.6, 0.06, 0.04), e: 1 },
+  ] },
+  // Tejado cónico de torre de castillo con banderín
+  torre_tejado: { parts: [
+    cone('#ef4b4b', 0, 0.45, 0, 0.64, 0.9, 8),
+    cyl('#5c6670', 0, 1.05, 0, 0.012, 0.012, 0.4, 4),
+    box('#ffd23f', 0.12, 1.15, 0, 0.22, 0.14, 0.01),
+  ] },
+  // Ventana encendida de un edificio lejano (decoración del fondo)
+  ventana_luz: { fine: true, parts: [{ ...box('#ffd98a', 0, 0, 0, 1.0, 1.2, 0.04), e: 0.8 }] },
 };

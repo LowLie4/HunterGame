@@ -69,6 +69,35 @@ function legs(c, w, d, h, t = 0.05, inset = 0.06) {
   return [[-x, -z], [x, -z], [-x, z], [x, z]].map(([px, pz]) => box(c, px, h / 2, pz, t, h, t));
 }
 
+// Caja de fruta: listones de madera con fruta encima
+function crate(fruit, fruit2) {
+  return [
+    box(C.maderaClara, 0, 0.015, 0, 0.5, 0.03, 0.36),
+    box(C.maderaClara, 0, 0.12, 0.17, 0.5, 0.2, 0.02),
+    box(C.maderaClara, 0, 0.12, -0.17, 0.5, 0.2, 0.02),
+    box(C.madera, 0.24, 0.12, 0, 0.02, 0.22, 0.36),
+    box(C.madera, -0.24, 0.12, 0, 0.02, 0.22, 0.36),
+    ...[[-0.15, -0.08], [0, -0.08], [0.15, -0.08], [-0.15, 0.08], [0, 0.08], [0.15, 0.08]].map(([x, z], i) => sph(i % 3 === 1 ? fruit2 : fruit, x, 0.2, z, 0.07)),
+    sph(fruit, -0.07, 0.27, 0, 0.07), sph(fruit2, 0.08, 0.27, 0.01, 0.07),
+  ];
+}
+
+// Osito de peluche (k = escala: 1 para el pequeño, más para el gigante)
+function teddy(k, col) {
+  const s = (c, x, y, z, r, kk) => sph(c, x * k, y * k, z * k, r * k, kk);
+  return [
+    s(col, 0, 0.16, 0, 0.14, [1, 1.1, 0.9]),
+    s(col, 0, 0.35, 0.01, 0.11),
+    s(col, -0.08, 0.44, 0, 0.04), s(col, 0.08, 0.44, 0, 0.04),
+    s(C.crema, 0, 0.33, 0.1, 0.045, [1, 0.8, 0.8]),
+    s(C.negro, 0, 0.345, 0.14, 0.015),
+    s(col, -0.12, 0.05, 0.08, 0.05, [1, 0.8, 1.3]), s(col, 0.12, 0.05, 0.08, 0.05, [1, 0.8, 1.3]),
+    s(col, -0.14, 0.2, 0.04, 0.045, [0.8, 1.3, 0.8]), s(col, 0.14, 0.2, 0.04, 0.045, [0.8, 1.3, 0.8]),
+    s(C.negro, -0.04, 0.38, 0.095, 0.012), s(C.negro, 0.04, 0.38, 0.095, 0.012),
+    s(C.crema, 0, 0.17, 0.1, 0.07, [1, 1.1, 0.4]),
+  ];
+}
+
 export const PROPS = [
   // 0
   def('taza', 'Taza', [0.13, 0.1, 0.1], [
@@ -600,9 +629,659 @@ export const PROPS = [
     sph(C.blanco, -0.09, 0.38, -0.03, 0.035),
     sph(C.blanco, 0.0, 0.4, -0.1, 0.025),
   ], { mat: 'ceramica' }),
+  // =====================================================================
+  // SUPERMERCADO (del 66 en adelante)
+  // =====================================================================
+  // 66
+  def('lata', 'Lata de conservas', [0.09, 0.12, 0.09], [
+    cyl(C.blanco, 0, 0.06, 0, 0.044, 0.044, 0.1, 12),
+    cyl(C.metal, 0, 0.113, 0, 0.042, 0.044, 0.014, 12),
+    cyl(C.metal, 0, 0.006, 0, 0.044, 0.042, 0.012, 12),
+    cyl(C.crema, 0, 0.06, 0, 0.0445, 0.0445, 0.035, 12),
+  ], { mat: 'metal', tints: TINTES_VIVOS, maps: ['super'] }),
+  // 67
+  def('caja_cereales', 'Caja de cereales', [0.22, 0.3, 0.08], [
+    box(C.blanco, 0, 0.15, 0, 0.21, 0.3, 0.075),
+    box(C.crema, 0, 0.23, 0.039, 0.16, 0.06, 0.004),
+    sph(C.naranja, 0, 0.1, 0.039, 0.055, [1, 0.6, 0.12]),
+    sph(C.amarillo, 0.025, 0.12, 0.043, 0.022, [1, 1, 0.3]),
+  ], { mat: 'carton', tints: TINTES_VIVOS, maps: ['super'] }),
+  // 68
+  def('botella_agua', 'Botella de agua', [0.09, 0.32, 0.09], [
+    cyl(C.celeste, 0, 0.12, 0, 0.042, 0.042, 0.24, 12),
+    cyl(C.celeste, 0, 0.27, 0, 0.018, 0.042, 0.06, 12),
+    cyl(C.azul, 0, 0.31, 0, 0.02, 0.02, 0.02, 8),
+    cyl(C.azul, 0, 0.13, 0, 0.0435, 0.0435, 0.07, 12),
+  ], { mat: 'plastico', maps: ['super'] }),
+  // 69
+  def('garrafa', 'Garrafa de agua', [0.2, 0.34, 0.15], [
+    rbox(C.celeste, 0, 0.13, 0, 0.2, 0.26, 0.15, 0.05),
+    cyl(C.celeste, 0.04, 0.28, 0, 0.03, 0.05, 0.05, 10),
+    cyl(C.azul, 0.04, 0.32, 0, 0.032, 0.032, 0.03, 10),
+    tor(C.celeste, -0.04, 0.27, 0, 0.04, 0.012),
+    box(C.azul, 0, 0.13, 0.076, 0.14, 0.08, 0.004),
+  ], { mat: 'plastico', maps: ['super'] }),
+  // 70
+  def('brick_leche', 'Brik de leche', [0.09, 0.22, 0.07], [
+    box(C.blanco, 0, 0.09, 0, 0.09, 0.18, 0.07),
+    box(C.blanco, 0, 0.2, 0, 0.09, 0.03, 0.012),
+    box(C.azul, 0, 0.07, 0, 0.092, 0.05, 0.072),
+    cyl(C.azul, 0.02, 0.19, 0.015, 0.012, 0.012, 0.015, 8),
+  ], { mat: 'carton', tints: ['#ffffff', '#ffe0b0', '#e0f0ff', '#ffd6e6'], maps: ['super'] }),
+  // 71
+  def('bolsa_patatas', 'Bolsa de patatas fritas', [0.22, 0.3, 0.09], [
+    rbox(C.blanco, 0, 0.14, 0, 0.2, 0.24, 0.08, 0.035),
+    box(C.blanco, 0, 0.275, 0, 0.21, 0.03, 0.02),
+    box(C.blanco, 0, 0.015, 0, 0.21, 0.03, 0.02),
+    sph(C.amarillo, 0, 0.13, 0.04, 0.05, [1.2, 1, 0.25]),
+  ], { mat: 'plastico', tints: TINTES_VIVOS, maps: ['super'] }),
+  // 72
+  def('barra_pan', 'Barra de pan', [0.6, 0.08, 0.09], [
+    cap(C.maderaClara, 0, 0.04, 0, 0.04, 0.5, [0, 0, H]),
+    box(C.crema, -0.12, 0.072, 0, 0.06, 0.01, 0.03, [0, 0.5, 0]),
+    box(C.crema, 0, 0.076, 0, 0.06, 0.01, 0.03, [0, 0.5, 0]),
+    box(C.crema, 0.12, 0.072, 0, 0.06, 0.01, 0.03, [0, 0.5, 0]),
+  ], { mat: 'tela', maps: ['super'] }),
+  // 73
+  def('sandia', 'Sandía', [0.38, 0.3, 0.3], [
+    sph(C.verdeOsc, 0, 0.15, 0, 0.15, [1.25, 1, 1]),
+    sph(C.verde, 0, 0.15, 0, 0.152, [1.2, 0.35, 1.02]),
+    cyl(C.marron, 0.18, 0.17, 0, 0.008, 0.008, 0.04, 4, [0, 0, H]),
+  ], { mat: 'tela', maps: ['super'] }),
+  // 74
+  def('pina', 'Piña', [0.18, 0.42, 0.18], [
+    sph(C.oro, 0, 0.13, 0, 0.085, [1, 1.5, 1]),
+    cone(C.verdeOsc, 0, 0.32, 0, 0.06, 0.16, 6),
+    cone(C.verde, 0.03, 0.3, 0, 0.03, 0.14, 4, [0, 0, -0.4]),
+    cone(C.verde, -0.03, 0.3, 0, 0.03, 0.14, 4, [0, 0, 0.4]),
+  ], { mat: 'tela', maps: ['super'] }),
+  // 75
+  def('caja_manzanas', 'Caja de manzanas', [0.5, 0.34, 0.36], crate(C.rojo, '#9be05a'), { mat: 'madera', maps: ['super'] }),
+  // 76
+  def('caja_naranjas', 'Caja de naranjas', [0.5, 0.34, 0.36], crate(C.naranja, C.amarillo), { mat: 'madera', maps: ['super'] }),
+  // 77
+  def('platanos', 'Racimo de plátanos', [0.28, 0.12, 0.18], [
+    cap(C.amarillo, 0, 0.035, -0.05, 0.028, 0.2, [0.15, 0, H]),
+    cap(C.amarillo, 0, 0.04, 0, 0.03, 0.21, [0, 0, H]),
+    cap(C.amarillo, 0, 0.035, 0.05, 0.028, 0.2, [-0.15, 0, H]),
+    cyl(C.marron, -0.13, 0.05, 0, 0.012, 0.015, 0.04, 6, [0, 0, H]),
+  ], { mat: 'tela', maps: ['super'] }),
+  // 78
+  def('calabaza', 'Calabaza', [0.42, 0.34, 0.42], [
+    sph(C.naranja, 0, 0.15, 0, 0.17, [1.15, 0.85, 1.15]),
+    sph(C.naranja, 0.07, 0.15, 0, 0.14, [1, 0.95, 1.2]),
+    sph(C.naranja, -0.07, 0.15, 0, 0.14, [1, 0.95, 1.2]),
+    cyl(C.verdeOsc, 0, 0.3, 0, 0.02, 0.03, 0.08, 6),
+  ], { mat: 'tela', maps: ['super'] }),
+  // 79
+  def('carrito', 'Carrito de la compra', [0.6, 1.02, 0.95], [
+    box(C.metal, 0, 0.45, 0.02, 0.56, 0.02, 0.8),
+    box(C.metal, 0.27, 0.68, 0.02, 0.02, 0.46, 0.8),
+    box(C.metal, -0.27, 0.68, 0.02, 0.02, 0.46, 0.8),
+    box(C.metal, 0, 0.68, 0.41, 0.56, 0.46, 0.02),
+    box(C.metal, 0, 0.68, -0.37, 0.56, 0.4, 0.02),
+    cyl(C.rojo, 0, 0.97, -0.43, 0.025, 0.025, 0.58, 8, [0, 0, H]),
+    box(C.grisOsc, 0.25, 0.25, -0.36, 0.03, 0.44, 0.03), box(C.grisOsc, -0.25, 0.25, -0.36, 0.03, 0.44, 0.03),
+    box(C.grisOsc, 0.25, 0.25, 0.36, 0.03, 0.44, 0.03), box(C.grisOsc, -0.25, 0.25, 0.36, 0.03, 0.44, 0.03),
+    box(C.metal, 0, 0.12, 0, 0.5, 0.03, 0.76),
+    ...[[-0.22, 0.34], [0.22, 0.34], [-0.22, -0.34], [0.22, -0.34]].map(([x, z]) => cyl(C.negro, x, 0.05, z, 0.05, 0.05, 0.04, 10, [0, 0, H])),
+    box(C.azul, 0, 0.62, 0.425, 0.3, 0.12, 0.01),
+  ], { mat: 'metal', hit: [[0, 0.7, 0.02, 0.3, 0.3, 0.43], [0, 0.23, 0, 0.27, 0.23, 0.4]], maps: ['super'] }),
+  // 80
+  def('cesta_compra', 'Cesta de la compra', [0.46, 0.3, 0.32], [
+    rbox(C.rojo, 0, 0.11, 0, 0.44, 0.22, 0.3, 0.03),
+    box(C.rojoOsc, 0, 0.215, 0, 0.4, 0.01, 0.26),
+    tor(C.negro, 0, 0.21, 0.08, 0.12, 0.012, [0, 0, 0], Math.PI),
+    tor(C.negro, 0, 0.21, -0.08, 0.12, 0.012, [0, 0, 0], Math.PI),
+  ], { mat: 'plastico', maps: ['super'] }),
+  // 81
+  def('paquete_papel', 'Paquete de papel higiénico', [0.38, 0.24, 0.26], [
+    ...[[-0.125, -0.065], [0, -0.065], [0.125, -0.065], [-0.125, 0.065], [0, 0.065], [0.125, 0.065]].map(([x, z]) => cyl(C.blanco, x, 0.115, z, 0.062, 0.062, 0.22, 12)),
+    box(C.celeste, 0, 0.12, 0, 0.385, 0.08, 0.265),
+    box(C.azul, 0, 0.233, 0, 0.1, 0.01, 0.2),
+  ], { mat: 'tela', maps: ['super'] }),
+  // 82
+  def('detergente', 'Botella de detergente', [0.2, 0.34, 0.12], [
+    rbox(C.blanco, 0, 0.13, 0, 0.19, 0.26, 0.11, 0.04),
+    cyl(C.blanco, 0.05, 0.29, 0, 0.03, 0.03, 0.06, 10),
+    tor(C.blanco, -0.045, 0.27, 0, 0.04, 0.014),
+    box(C.crema, 0, 0.12, 0.056, 0.13, 0.11, 0.004),
+  ], { mat: 'plastico', tints: TINTES_VIVOS, maps: ['super'] }),
+  // 83
+  def('caja_huevos', 'Caja de huevos', [0.3, 0.08, 0.12], [
+    rbox(C.beige, 0, 0.03, 0, 0.3, 0.06, 0.12, 0.015),
+    ...[-0.1, 0, 0.1].flatMap((x) => [sph(C.beige, x, 0.06, -0.028, 0.03, [1, 0.6, 1]), sph(C.beige, x, 0.06, 0.028, 0.03, [1, 0.6, 1])]),
+  ], { mat: 'carton', maps: ['super'] }),
+  // 84
+  def('queso', 'Queso', [0.34, 0.14, 0.34], [
+    cyl(C.amarillo, 0, 0.07, 0, 0.165, 0.165, 0.12, 20),
+    cyl(C.oro, 0, 0.07, 0, 0.17, 0.17, 0.09, 20),
+    box(C.rojo, 0, 0.132, 0, 0.12, 0.005, 0.08),
+  ], { mat: 'tela', maps: ['super'] }),
+  // 85
+  def('jamon', 'Pata de jamón', [0.66, 0.2, 0.24], [
+    sph(C.rojoOsc, 0.08, 0.1, 0, 0.2, [1.4, 0.48, 0.55]),
+    sph(C.marron, 0.08, 0.11, 0, 0.19, [1.42, 0.45, 0.5]),
+    cyl(C.maderaOsc, -0.25, 0.09, 0, 0.03, 0.045, 0.16, 8, [0, 0, H]),
+    cyl(C.blanco, -0.31, 0.09, 0, 0.022, 0.022, 0.06, 8, [0, 0, H]),
+  ], { mat: 'tela', maps: ['super'] }),
+  // 86
+  def('tarta', 'Tarta de fresa', [0.32, 0.24, 0.32], [
+    cyl(C.blanco, 0, 0.01, 0, 0.16, 0.16, 0.02, 20),
+    cyl(C.rosaClaro, 0, 0.07, 0, 0.14, 0.14, 0.1, 20),
+    cyl(C.crema, 0, 0.155, 0, 0.11, 0.12, 0.07, 20),
+    cyl(C.rosa, 0, 0.195, 0, 0.1, 0.11, 0.015, 20),
+    ...[0, 1, 2, 3, 4].map((i) => sph(C.rojo, Math.cos(i * 1.257) * 0.07, 0.215, Math.sin(i * 1.257) * 0.07, 0.022)),
+  ], { mat: 'tela', unique: true, maps: ['super'] }),
+  // 87
+  def('rosquilla', 'Rosquilla glaseada', [0.13, 0.05, 0.13], [
+    tor(C.maderaClara, 0, 0.022, 0, 0.042, 0.022, [H, 0, 0]),
+    tor(C.rosa, 0, 0.032, 0, 0.042, 0.017, [H, 0, 0]),
+  ], { mat: 'tela', tints: ['#ffffff', '#c38a5a', '#fff2a8', '#d8b4ff'], maps: ['super'] }),
+  // 88
+  def('ketchup', 'Bote de kétchup', [0.08, 0.22, 0.06], [
+    rbox(C.rojo, 0, 0.08, 0, 0.075, 0.16, 0.055, 0.025),
+    cyl(C.blanco, 0, 0.18, 0, 0.022, 0.03, 0.04, 8),
+    cyl(C.blanco, 0, 0.21, 0, 0.008, 0.016, 0.02, 6),
+    box(C.verde, 0, 0.08, 0.028, 0.05, 0.05, 0.003),
+  ], { mat: 'plastico', maps: ['super'] }),
+  // 89
+  def('senal_suelo', 'Señal de suelo mojado', [0.34, 0.62, 0.3], [
+    box(C.amarillo, 0, 0.3, 0.07, 0.32, 0.6, 0.02, [-0.25, 0, 0]),
+    box(C.amarillo, 0, 0.3, -0.07, 0.32, 0.6, 0.02, [0.25, 0, 0]),
+    sph(C.negro, 0, 0.33, 0.077, 0.05, [1, 1, 0.15], [-0.25, 0, 0]),
+    box(C.negro, 0, 0.18, 0.11, 0.2, 0.025, 0.01, [-0.25, 0, 0]),
+  ], { mat: 'plastico', maps: ['super'] }),
+  // 90
+  def('palet', 'Palé', [1.2, 0.14, 1.0], [
+    ...[-0.5, -0.25, 0, 0.25, 0.5].map((x) => box(C.maderaClara, x, 0.13, 0, 0.14, 0.022, 1.0)),
+    ...[-0.4, 0, 0.4].map((z) => box(C.madera, 0, 0.065, z, 1.2, 0.1, 0.1)),
+    ...[-0.5, 0, 0.5].map((x) => box(C.maderaClara, x, 0.008, 0, 0.12, 0.016, 1.0)),
+  ], { mat: 'madera', maps: ['super'] }),
+  // 91
+  def('palet_cajas', 'Palé con cajas', [1.2, 1.12, 1.0], [
+    ...[-0.4, 0, 0.4].map((z) => box(C.madera, 0, 0.065, z, 1.2, 0.13, 0.1)),
+    box(C.maderaClara, 0, 0.135, 0, 1.2, 0.02, 1.0),
+    rbox(C.beige, -0.3, 0.385, -0.25, 0.58, 0.48, 0.48, 0.02),
+    rbox(C.beige, 0.3, 0.385, -0.25, 0.58, 0.48, 0.48, 0.02),
+    rbox(C.beige, -0.3, 0.385, 0.25, 0.58, 0.48, 0.48, 0.02),
+    rbox(C.beige, 0.3, 0.385, 0.25, 0.58, 0.48, 0.48, 0.02),
+    rbox(C.crema, -0.3, 0.865, 0, 0.58, 0.48, 0.96, 0.02),
+    rbox(C.beige, 0.3, 0.865, 0, 0.58, 0.48, 0.96, 0.02),
+    box(C.rojo, 0, 0.62, 0.497, 0.3, 0.06, 0.005),
+    box(C.celeste, 0, 1.108, 0, 1.18, 0.01, 0.98),
+  ], { mat: 'carton', maps: ['super'] }),
+  // 92
+  def('extintor', 'Extintor', [0.2, 0.58, 0.18], [
+    cyl(C.rojo, 0, 0.24, 0, 0.075, 0.075, 0.46, 12),
+    sph(C.rojo, 0, 0.47, 0, 0.075, [1, 0.5, 1]),
+    box(C.negro, 0, 0.52, 0, 0.05, 0.06, 0.05),
+    box(C.negro, 0.04, 0.55, 0, 0.1, 0.015, 0.03),
+    cyl(C.negro, -0.07, 0.36, 0.02, 0.012, 0.012, 0.3, 6, [0.3, 0, 0.2]),
+    box(C.blanco, 0, 0.26, 0.074, 0.08, 0.12, 0.004),
+  ], { mat: 'metal', maps: ['super', 'jugueteria'] }),
+  // 93
+  def('maquina_bebidas', 'Máquina de bebidas', [0.92, 1.9, 0.76], [
+    rbox(C.rojo, 0, 0.95, 0, 0.92, 1.9, 0.76, 0.05),
+    { ...box('#bfe6ff', -0.12, 1.15, 0.382, 0.56, 1.1, 0.01), e: 0.55 },
+    ...[0, 1, 2, 3].flatMap((r) => [-0.3, -0.12, 0.06].map((x, i) => cyl(['#4a9df8', '#ffd23f', '#5cc96b'][i], x, 0.72 + r * 0.26, 0.37, 0.03, 0.03, 0.12, 8))),
+    box(C.negro, 0.3, 1.2, 0.385, 0.16, 0.3, 0.01),
+    box(C.negro, -0.12, 0.3, 0.385, 0.5, 0.14, 0.02),
+    box(C.blanco, 0, 1.75, 0.384, 0.8, 0.14, 0.01),
+  ], { mat: 'metal', unique: true, maps: ['super'] }),
+  // 94
+  def('monitor', 'Ordenador', [0.48, 0.42, 0.22], [
+    box(C.grisOsc, 0, 0.01, 0, 0.2, 0.02, 0.16),
+    box(C.grisOsc, 0, 0.1, -0.03, 0.04, 0.18, 0.03),
+    rbox(C.negro, 0, 0.27, 0, 0.48, 0.3, 0.04, 0.015),
+    { ...box('#7fb5f5', 0, 0.27, 0.021, 0.43, 0.25, 0.003), e: 0.5 },
+  ], { mat: 'plastico', maps: ['super', 'jugueteria'] }),
+  // 95
+  def('caja_registradora', 'Caja registradora', [0.42, 0.3, 0.4], [
+    rbox(C.grisOsc, 0, 0.05, 0, 0.42, 0.1, 0.4, 0.02),
+    rbox(C.gris, 0, 0.15, 0.02, 0.38, 0.1, 0.3, 0.03, [-0.25, 0, 0]),
+    ...[-0.1, -0.03, 0.04, 0.11].flatMap((x) => [0.06, 0.0].map((z) => box(C.blanco, x, 0.21, z + 0.04, 0.05, 0.02, 0.04))),
+    box(C.negro, 0, 0.26, -0.15, 0.2, 0.08, 0.02),
+    { ...box('#7fe0c0', 0, 0.26, -0.139, 0.16, 0.05, 0.003), e: 0.5 },
+  ], { mat: 'metal', maps: ['super', 'jugueteria'] }),
+  // 96
+  def('bascula', 'Báscula', [0.32, 0.34, 0.3], [
+    rbox(C.blanco, 0, 0.05, 0, 0.32, 0.1, 0.3, 0.03),
+    cyl(C.metal, 0, 0.115, 0.03, 0.12, 0.12, 0.02, 16),
+    rbox(C.blanco, 0, 0.22, -0.12, 0.22, 0.2, 0.05, 0.02),
+    { ...box('#ffe14d', 0, 0.24, -0.094, 0.15, 0.06, 0.003), e: 0.4 },
+  ], { mat: 'plastico', maps: ['super'] }),
+  // 97
+  def('cubo_fregona', 'Cubo con fregona', [0.46, 1.1, 0.36], [
+    rbox(C.amarillo, 0, 0.17, 0, 0.44, 0.3, 0.34, 0.06),
+    box(C.grisOsc, 0.08, 0.36, 0, 0.18, 0.1, 0.3),
+    cyl(C.celeste, -0.1, 0.62, 0, 0.014, 0.014, 0.95, 6, [0, 0, 0.12]),
+    cyl(C.crema, -0.06, 0.3, 0, 0.07, 0.08, 0.16, 8),
+    ...[[-0.18, 0.14], [0.18, 0.14], [-0.18, -0.14], [0.18, -0.14]].map(([x, z]) => sph(C.negro, x, 0.025, z, 0.025)),
+  ], { mat: 'plastico', maps: ['super'] }),
+  // 98
+  def('carretilla_mano', 'Carretilla de almacén', [0.52, 1.3, 0.5], [
+    box(C.rojo, -0.2, 0.66, -0.15, 0.04, 1.2, 0.04),
+    box(C.rojo, 0.2, 0.66, -0.15, 0.04, 1.2, 0.04),
+    box(C.rojo, 0, 0.9, -0.15, 0.4, 0.03, 0.03),
+    box(C.rojo, 0, 0.5, -0.15, 0.4, 0.03, 0.03),
+    cyl(C.negro, 0, 1.25, -0.15, 0.025, 0.025, 0.5, 8, [0, 0, H]),
+    box(C.metal, 0, 0.02, 0.05, 0.4, 0.03, 0.38),
+    cyl(C.negro, -0.24, 0.1, -0.12, 0.1, 0.1, 0.06, 12, [0, 0, H]),
+    cyl(C.negro, 0.24, 0.1, -0.12, 0.1, 0.1, 0.06, 12, [0, 0, H]),
+  ], { mat: 'metal', maps: ['super'] }),
+  // 99
+  def('cono_trafico', 'Cono', [0.38, 0.62, 0.38], [
+    box(C.naranja, 0, 0.02, 0, 0.38, 0.04, 0.38),
+    cone(C.naranja, 0, 0.32, 0, 0.15, 0.58, 12),
+    cyl(C.blanco, 0, 0.34, 0, 0.075, 0.098, 0.1, 12),
+  ], { mat: 'plastico', maps: ['super'] }),
+  // 100
+  def('contenedor', 'Contenedor de reciclaje', [1.5, 1.35, 1.0], [
+    rbox(C.verde, 0, 0.7, 0, 1.46, 1.1, 0.96, 0.06),
+    rbox(C.verdeOsc, 0, 1.28, -0.01, 1.5, 0.1, 1.0, 0.04, [-0.06, 0, 0]),
+    box(C.blanco, 0, 0.75, 0.485, 0.4, 0.3, 0.01),
+    ...[[-0.6, 0.38], [0.6, 0.38], [-0.6, -0.38], [0.6, -0.38]].map(([x, z]) => cyl(C.negro, x, 0.08, z, 0.08, 0.08, 0.06, 10, [0, 0, H])),
+  ], { mat: 'plastico', tints: ['#ffffff', '#ffe066', '#7fb5f5'], maps: ['super'] }),
+  // 101
+  def('bidon', 'Bidón', [0.56, 0.88, 0.56], [
+    cyl(C.azul, 0, 0.44, 0, 0.27, 0.27, 0.86, 16),
+    cyl(C.azulOsc, 0, 0.3, 0, 0.28, 0.28, 0.04, 16),
+    cyl(C.azulOsc, 0, 0.6, 0, 0.28, 0.28, 0.04, 16),
+    cyl(C.metal, 0.12, 0.875, 0.05, 0.04, 0.04, 0.02, 8),
+  ], { mat: 'metal', tints: ['#ffffff', '#ff8a7a', '#9be8a8', '#ffe066'], maps: ['super'] }),
+  // 102
+  def('silla_oficina', 'Silla de oficina', [0.62, 1.0, 0.62], [
+    rbox(C.grisOsc, 0, 0.48, 0, 0.5, 0.08, 0.48, 0.04),
+    rbox(C.grisOsc, 0, 0.78, -0.22, 0.46, 0.5, 0.07, 0.04),
+    cyl(C.metal, 0, 0.27, 0, 0.025, 0.025, 0.36, 8),
+    ...[0, 1, 2, 3, 4].map((i) => box(C.negro, Math.cos(i * 1.257) * 0.14, 0.06, Math.sin(i * 1.257) * 0.14, 0.28, 0.03, 0.04, [0, -i * 1.257, 0])),
+    ...[0, 1, 2, 3, 4].map((i) => sph(C.negro, Math.cos(i * 1.257) * 0.27, 0.03, Math.sin(i * 1.257) * 0.27, 0.03)),
+  ], { mat: 'plastico', tints: ['#ffffff', '#4a9df8', '#ef4b4b'], maps: ['super', 'jugueteria'] }),
+  // 103
+  def('mesa_oficina', 'Mesa de oficina', [1.4, 0.76, 0.7], [
+    box(C.blanco, 0, 0.74, 0, 1.4, 0.04, 0.7),
+    box(C.gris, 0.5, 0.36, 0, 0.36, 0.72, 0.64),
+    box(C.grisOsc, 0.5, 0.55, 0.322, 0.3, 0.012, 0.01),
+    box(C.grisOsc, 0.5, 0.3, 0.322, 0.3, 0.012, 0.01),
+    box(C.gris, -0.66, 0.36, 0, 0.04, 0.72, 0.6),
+  ], { mat: 'madera', maps: ['super'] }),
+  // 104
+  def('archivador', 'Archivador', [0.46, 1.32, 0.6], [
+    rbox(C.gris, 0, 0.66, 0, 0.46, 1.32, 0.6, 0.02),
+    ...[0.2, 0.52, 0.84, 1.16].flatMap((y) => [box(C.metal, 0, y, 0.301, 0.4, 0.28, 0.01), box(C.grisOsc, 0, y + 0.06, 0.31, 0.12, 0.025, 0.02)]),
+  ], { mat: 'metal', maps: ['super'] }),
+  // 105
+  def('dispensador_agua', 'Fuente de agua', [0.34, 1.3, 0.34], [
+    rbox(C.blanco, 0, 0.45, 0, 0.32, 0.9, 0.32, 0.04),
+    cyl(C.celeste, 0, 1.1, 0, 0.13, 0.13, 0.38, 14),
+    cyl(C.azul, 0, 0.92, 0, 0.06, 0.13, 0.05, 14),
+    box(C.azul, -0.06, 0.7, 0.165, 0.04, 0.05, 0.03),
+    box(C.rojo, 0.06, 0.7, 0.165, 0.04, 0.05, 0.03),
+    box(C.grisOsc, 0, 0.55, 0.15, 0.2, 0.02, 0.06),
+  ], { mat: 'plastico', maps: ['super'] }),
+  // 106
+  def('bolsa_compra', 'Bolsa de la compra', [0.32, 0.46, 0.2], [
+    box(C.beige, 0, 0.17, 0, 0.32, 0.34, 0.2),
+    cap(C.maderaClara, -0.06, 0.38, 0, 0.03, 0.18, [0, 0, 0.3]),
+    ico(C.verde, 0.07, 0.36, 0.02, 0.07),
+    cyl(C.blanco, 0.0, 0.36, -0.05, 0.035, 0.035, 0.12, 8),
+  ], { mat: 'carton', maps: ['super'] }),
+  // 107
+  def('lechuga', 'Lechuga', [0.22, 0.17, 0.22], [
+    ico(C.verde, 0, 0.08, 0, 0.1, [1, 0.8, 1]),
+    ico('#9be8a8', 0.02, 0.11, 0.01, 0.07),
+    sph(C.verdeOsc, -0.05, 0.07, 0.05, 0.05, [1, 0.6, 1]),
+  ], { mat: 'tela', maps: ['super'] }),
+  // 108
+  def('botella_aceite', 'Botella de aceite', [0.09, 0.34, 0.09], [
+    cyl('#c9c23a', 0, 0.12, 0, 0.042, 0.042, 0.24, 12),
+    cyl('#c9c23a', 0, 0.27, 0, 0.016, 0.042, 0.06, 12),
+    cyl(C.verdeOsc, 0, 0.315, 0, 0.018, 0.018, 0.03, 8),
+    cyl(C.oro, 0, 0.12, 0, 0.0435, 0.0435, 0.08, 12),
+  ], { mat: 'cristal', maps: ['super'] }),
+
+  // =====================================================================
+  // JUGUETERÍA DE NOCHE (del 109 en adelante)
+  // =====================================================================
+  // 109
+  def('osito', 'Osito de peluche', [0.36, 0.48, 0.32], teddy(1, C.madera), { mat: 'tela', tints: ['#ffffff', '#fff0d0', '#ffd6e6', '#e0ecff'], maps: ['jugueteria'] }),
+  // 110
+  def('oso_gigante', 'Oso de peluche gigante', [1.15, 1.54, 1.02], [...teddy(3.2, C.maderaClara), box(C.rojo, 0, 0.98, 0.3, 0.34, 0.12, 0.06), sph(C.rojoOsc, 0, 0.98, 0.33, 0.05)], { mat: 'tela', unique: true, maps: ['jugueteria'] }),
+  // 111
+  def('robot', 'Robot de juguete', [0.3, 0.52, 0.22], [
+    rbox(C.metal, 0, 0.2, 0, 0.24, 0.24, 0.18, 0.03),
+    rbox(C.metal, 0, 0.4, 0, 0.18, 0.14, 0.16, 0.03),
+    { ...sph('#7fe0c0', -0.045, 0.41, 0.08, 0.025, [1, 1, 0.4]), e: 0.8 },
+    { ...sph('#7fe0c0', 0.045, 0.41, 0.08, 0.025, [1, 1, 0.4]), e: 0.8 },
+    cyl(C.grisOsc, 0, 0.49, 0, 0.008, 0.008, 0.05, 4),
+    { ...sph(C.rojo, 0, 0.51, 0, 0.018), e: 0.7 },
+    box(C.rojo, 0, 0.22, 0.092, 0.12, 0.08, 0.01),
+    box(C.grisOsc, -0.06, 0.04, 0, 0.07, 0.08, 0.12), box(C.grisOsc, 0.06, 0.04, 0, 0.07, 0.08, 0.12),
+    box(C.metal, -0.14, 0.22, 0, 0.04, 0.16, 0.05), box(C.metal, 0.14, 0.22, 0, 0.04, 0.16, 0.05),
+  ], { mat: 'metal', tints: ['#ffffff', '#ffd6a0', '#c8e0ff', '#ffc8c8'], maps: ['jugueteria'] }),
+  // 112
+  def('cohete', 'Cohete de juguete', [0.26, 0.62, 0.26], [
+    cyl(C.blanco, 0, 0.28, 0, 0.07, 0.07, 0.36, 12),
+    cone(C.rojo, 0, 0.53, 0, 0.07, 0.16, 12),
+    { ...sph(C.celeste, 0, 0.36, 0.065, 0.03, [1, 1, 0.4]), e: 0.4 },
+    ...[0, 1, 2].map((i) => box(C.rojo, Math.cos(i * 2.094) * 0.09, 0.15, Math.sin(i * 2.094) * 0.09, 0.08, 0.16, 0.02, [0, -i * 2.094, 0])),
+    cone(C.naranja, 0, 0.06, 0, 0.05, 0.1, 8, [Math.PI, 0, 0]),
+  ], { mat: 'plastico', maps: ['jugueteria'] }),
+  // 113
+  def('coche_juguete', 'Coche de juguete', [0.22, 0.16, 0.38], [
+    rbox(C.blanco, 0, 0.07, 0, 0.2, 0.08, 0.36, 0.03),
+    rbox(C.blanco, 0, 0.12, -0.03, 0.17, 0.07, 0.18, 0.03),
+    box(C.celeste, 0, 0.125, 0.06, 0.15, 0.05, 0.01, [-0.5, 0, 0]),
+    ...[[-0.1, 0.11], [0.1, 0.11], [-0.1, -0.11], [0.1, -0.11]].map(([x, z]) => cyl(C.negro, x, 0.04, z, 0.04, 0.04, 0.03, 10, [0, 0, H])),
+    { ...sph(C.amarillo, -0.06, 0.07, 0.18, 0.015), e: 0.6 }, { ...sph(C.amarillo, 0.06, 0.07, 0.18, 0.015), e: 0.6 },
+  ], { mat: 'plastico', tints: TINTES_VIVOS, maps: ['jugueteria'] }),
+  // 114
+  def('camion_juguete', 'Camión volquete', [0.32, 0.3, 0.6], [
+    rbox(C.amarillo, 0, 0.16, 0.18, 0.28, 0.2, 0.2, 0.03),
+    box(C.celeste, 0, 0.2, 0.285, 0.22, 0.08, 0.01),
+    box(C.amarillo, 0, 0.08, -0.05, 0.28, 0.05, 0.5),
+    rbox(C.naranja, 0, 0.18, -0.12, 0.3, 0.16, 0.34, 0.02, [0.15, 0, 0]),
+    ...[[-0.14, 0.18], [0.14, 0.18], [-0.14, -0.18], [0.14, -0.18]].map(([x, z]) => cyl(C.negro, x, 0.055, z, 0.055, 0.055, 0.04, 10, [0, 0, H])),
+  ], { mat: 'plastico', maps: ['jugueteria'] }),
+  // 115
+  def('tren_juguete', 'Tren de madera', [0.24, 0.34, 0.52], [
+    box(C.rojo, 0, 0.07, 0, 0.2, 0.06, 0.5),
+    cyl(C.azul, 0, 0.16, 0.08, 0.08, 0.08, 0.26, 12, [H, 0, 0]),
+    box(C.verde, 0, 0.2, -0.14, 0.2, 0.2, 0.16),
+    box(C.amarillo, 0, 0.31, -0.14, 0.22, 0.03, 0.2),
+    cyl(C.negro, 0, 0.29, 0.15, 0.03, 0.025, 0.1, 8),
+    ...[[-0.11, 0.15], [0.11, 0.15], [-0.11, -0.15], [0.11, -0.15], [-0.11, 0], [0.11, 0]].map(([x, z]) => cyl(C.amarillo, x, 0.05, z, 0.05, 0.05, 0.03, 10, [0, 0, H])),
+  ], { mat: 'madera', maps: ['jugueteria'] }),
+  // 116
+  def('pelota', 'Pelota', [0.24, 0.24, 0.24], [
+    sph(C.blanco, 0, 0.12, 0, 0.12),
+    tor(C.amarillo, 0, 0.12, 0, 0.12, 0.012, [0, 0, 0]),
+    tor(C.amarillo, 0, 0.12, 0, 0.12, 0.012, [0, H, 0]),
+  ], { mat: 'plastico', tints: TINTES_VIVOS, maps: ['jugueteria'] }),
+  // 117
+  def('cubo_letras', 'Cubo de letras', [0.15, 0.15, 0.15], [
+    rbox(C.maderaClara, 0, 0.075, 0, 0.15, 0.15, 0.15, 0.015),
+    box(C.rojo, 0, 0.075, 0.076, 0.08, 0.08, 0.004),
+    box(C.azul, 0.076, 0.075, 0, 0.004, 0.08, 0.08),
+    box(C.verde, 0, 0.151, 0, 0.08, 0.004, 0.08),
+  ], { mat: 'madera', tints: TINTES_SUAVES, maps: ['jugueteria'] }),
+  // 118
+  def('torre_bloques', 'Torre de bloques', [0.24, 0.48, 0.24], [
+    box(C.rojo, 0, 0.04, 0, 0.24, 0.08, 0.24),
+    box(C.amarillo, 0.01, 0.12, 0, 0.2, 0.08, 0.2, [0, 0.3, 0]),
+    box(C.azul, 0, 0.2, 0.01, 0.18, 0.08, 0.18, [0, -0.2, 0]),
+    box(C.verde, 0, 0.28, 0, 0.16, 0.08, 0.16, [0, 0.5, 0]),
+    cyl(C.morado, 0, 0.36, 0, 0.07, 0.07, 0.08, 10),
+    cone(C.naranja, 0, 0.44, 0, 0.07, 0.08, 10),
+  ], { mat: 'madera', maps: ['jugueteria'] }),
+  // 119
+  def('caja_regalo', 'Caja de regalo', [0.4, 0.44, 0.4], [
+    box(C.rosa, 0, 0.17, 0, 0.38, 0.34, 0.38),
+    box(C.rosa, 0, 0.35, 0, 0.4, 0.04, 0.4),
+    box(C.amarillo, 0, 0.185, 0, 0.06, 0.37, 0.405),
+    box(C.amarillo, 0, 0.185, 0, 0.405, 0.37, 0.06),
+    tor(C.amarillo, -0.05, 0.4, 0, 0.045, 0.015, [0, 0, 0.4]),
+    tor(C.amarillo, 0.05, 0.4, 0, 0.045, 0.015, [0, 0, -0.4]),
+  ], { mat: 'carton', tints: ['#ffffff', '#c8e0ff', '#d8ffd0', '#fff3b0', '#e8d0ff'], maps: ['jugueteria'] }),
+  // 120
+  def('tambor', 'Tambor', [0.36, 0.3, 0.36], [
+    cyl(C.rojo, 0, 0.13, 0, 0.17, 0.17, 0.24, 16),
+    cyl(C.blanco, 0, 0.26, 0, 0.175, 0.175, 0.02, 16),
+    cyl(C.oro, 0, 0.02, 0, 0.178, 0.178, 0.03, 16),
+    cyl(C.oro, 0, 0.245, 0, 0.178, 0.178, 0.025, 16),
+    cyl(C.maderaClara, 0.06, 0.29, 0, 0.01, 0.01, 0.26, 6, [0, 0.4, H - 0.1]),
+  ], { mat: 'tela', maps: ['jugueteria'] }),
+  // 121
+  def('xilofono', 'Xilófono', [0.46, 0.09, 0.22], [
+    box(C.madera, 0, 0.02, -0.06, 0.46, 0.03, 0.03), box(C.madera, 0, 0.02, 0.06, 0.46, 0.03, 0.03),
+    ...['#ef4b4b', '#ff9a3c', '#ffd23f', '#5cc96b', '#4a9df8', '#9b6bf2'].map((c, i) => box(c, -0.19 + i * 0.075, 0.05, 0, 0.06, 0.02, 0.2 - i * 0.015)),
+    sph(C.rojo, 0.18, 0.075, 0.08, 0.02),
+  ], { mat: 'madera', maps: ['jugueteria'] }),
+  // 122
+  def('dinosaurio', 'Dinosaurio de juguete', [0.26, 0.5, 0.62], [
+    sph(C.verde, 0, 0.22, 0, 0.13, [0.9, 0.9, 1.4]),
+    sph(C.verde, 0, 0.38, 0.2, 0.08, [0.9, 0.85, 1.2]),
+    cone(C.verde, 0, 0.2, -0.24, 0.06, 0.22, 8, [-H - 0.3, 0, 0]),
+    box(C.verdeOsc, -0.07, 0.06, 0.05, 0.06, 0.12, 0.08), box(C.verdeOsc, 0.07, 0.06, 0.05, 0.06, 0.12, 0.08),
+    box(C.verdeOsc, -0.07, 0.06, -0.1, 0.06, 0.12, 0.08), box(C.verdeOsc, 0.07, 0.06, -0.1, 0.06, 0.12, 0.08),
+    ...[0, 1, 2, 3].map((i) => cone(C.amarillo, 0, 0.34 - i * 0.015, 0.1 - i * 0.1, 0.03, 0.06, 4)),
+    sph(C.negro, -0.05, 0.41, 0.25, 0.012), sph(C.negro, 0.05, 0.41, 0.25, 0.012),
+  ], { mat: 'plastico', tints: ['#ffffff', '#ffb0b0', '#b0d0ff', '#ffe08a'], maps: ['jugueteria'] }),
+  // 123
+  def('unicornio', 'Unicornio de peluche', [0.24, 0.5, 0.44], [
+    sph(C.blanco, 0, 0.2, 0, 0.12, [0.9, 0.85, 1.3]),
+    sph(C.blanco, 0, 0.35, 0.14, 0.08, [0.85, 0.9, 1.1]),
+    cone(C.oro, 0, 0.45, 0.17, 0.02, 0.1, 6, [0.4, 0, 0]),
+    ...[[-0.06, 0.08], [0.06, 0.08], [-0.06, -0.08], [0.06, -0.08]].map(([x, z]) => cyl(C.blanco, x, 0.05, z, 0.03, 0.03, 0.1, 8)),
+    sph(C.rosa, 0, 0.34, 0.04, 0.05, [0.6, 1.2, 1.4]),
+    sph(C.morado, 0, 0.2, -0.17, 0.05, [0.7, 1.4, 1]),
+    sph(C.negro, -0.045, 0.37, 0.2, 0.011), sph(C.negro, 0.045, 0.37, 0.2, 0.011),
+  ], { mat: 'tela', maps: ['jugueteria'] }),
+  // 124
+  def('conejo_peluche', 'Conejo de peluche', [0.24, 0.5, 0.22], [
+    sph(C.rosaClaro, 0, 0.12, 0, 0.11, [1, 1.05, 0.9]),
+    sph(C.rosaClaro, 0, 0.28, 0.01, 0.08),
+    cap(C.rosaClaro, -0.035, 0.4, 0, 0.025, 0.1, [0, 0, 0.15]),
+    cap(C.rosaClaro, 0.035, 0.4, 0, 0.025, 0.1, [0, 0, -0.15]),
+    sph(C.blanco, 0, 0.26, 0.07, 0.03),
+    sph(C.blanco, 0, 0.08, -0.1, 0.035),
+    sph(C.negro, -0.03, 0.3, 0.07, 0.01), sph(C.negro, 0.03, 0.3, 0.07, 0.01),
+  ], { mat: 'tela', tints: ['#ffffff', '#ffffff', '#e0e0e0', '#ffe8c8'], maps: ['jugueteria'] }),
+  // 125
+  def('casa_munecas', 'Casa de muñecas', [0.9, 1.06, 0.48], [
+    box(C.rosaClaro, 0, 0.36, 0, 0.88, 0.72, 0.43),
+    box(C.blanco, 0, 0.36, 0.005, 0.02, 0.7, 0.43),
+    box(C.blanco, 0, 0.37, 0.005, 0.86, 0.02, 0.43),
+    { ...cone(C.rojo, 0, 0.88, 0, 0.66, 0.34, 4, [0, Math.PI / 4, 0]), k: [1, 1, 0.55] },
+    box(C.amarillo, -0.2, 0.15, 0.218, 0.12, 0.2, 0.01),
+    box(C.celeste, 0.2, 0.55, 0.218, 0.14, 0.12, 0.01),
+    box(C.celeste, -0.2, 0.55, 0.218, 0.14, 0.12, 0.01),
+    box(C.verde, 0.2, 0.17, 0.218, 0.14, 0.14, 0.01),
+  ], { mat: 'madera', unique: true, maps: ['jugueteria'] }),
+  // 126
+  def('muneca_trapo', 'Muñeca de trapo', [0.26, 0.46, 0.14], [
+    cyl(C.rojo, 0, 0.12, 0, 0.05, 0.1, 0.22, 10),
+    sph(C.piel, 0, 0.3, 0, 0.07),
+    sph(C.naranja, 0, 0.33, -0.015, 0.075, [1.05, 0.9, 1]),
+    sph(C.naranja, -0.075, 0.27, 0, 0.03), sph(C.naranja, 0.075, 0.27, 0, 0.03),
+    cap(C.piel, -0.1, 0.17, 0, 0.02, 0.1, [0, 0, 0.5]), cap(C.piel, 0.1, 0.17, 0, 0.02, 0.1, [0, 0, -0.5]),
+    sph(C.negro, -0.022, 0.31, 0.062, 0.008), sph(C.negro, 0.022, 0.31, 0.062, 0.008),
+    box(C.blanco, 0, 0.1, 0.06, 0.08, 0.1, 0.01),
+  ], { mat: 'tela', tints: ['#ffffff', '#c8e0ff', '#d8ffd0'], maps: ['jugueteria'] }),
+  // 127
+  def('peonza', 'Peonza', [0.18, 0.2, 0.18], [
+    cone(C.rojo, 0, 0.05, 0, 0.09, 0.1, 14, [Math.PI, 0, 0]),
+    cyl(C.amarillo, 0, 0.11, 0, 0.09, 0.09, 0.03, 14),
+    cone(C.azul, 0, 0.15, 0, 0.07, 0.05, 14),
+    cyl(C.madera, 0, 0.18, 0, 0.012, 0.012, 0.05, 6),
+  ], { mat: 'madera', tints: TINTES_SUAVES, maps: ['jugueteria'] }),
+  // 128
+  def('patinete', 'Patinete', [0.34, 0.86, 0.72], [
+    rbox(C.blanco, 0, 0.08, -0.04, 0.13, 0.03, 0.56, 0.015),
+    cyl(C.negro, 0, 0.05, 0.3, 0.05, 0.05, 0.03, 12, [0, 0, H]),
+    cyl(C.negro, 0, 0.05, -0.3, 0.05, 0.05, 0.03, 12, [0, 0, H]),
+    cyl(C.metal, 0, 0.45, 0.28, 0.018, 0.018, 0.8, 8, [0.1, 0, 0]),
+    cyl(C.negro, 0, 0.84, 0.32, 0.02, 0.02, 0.34, 8, [0, 0, H]),
+  ], { mat: 'metal', tints: ['#9adcff', '#ffb0d0', '#b0ffc0', '#ffe080'], maps: ['jugueteria'] }),
+  // 129
+  def('bici_infantil', 'Bici infantil', [0.44, 0.7, 0.95], [
+    tor(C.negro, 0, 0.18, 0.3, 0.16, 0.025, [0, H, 0]),
+    tor(C.negro, 0, 0.18, -0.3, 0.16, 0.025, [0, H, 0]),
+    box(C.rojo, 0, 0.32, 0, 0.04, 0.04, 0.6, [0.2, 0, 0]),
+    box(C.rojo, 0, 0.36, -0.2, 0.04, 0.34, 0.04, [-0.2, 0, 0]),
+    rbox(C.negro, 0, 0.53, -0.24, 0.12, 0.04, 0.2, 0.02),
+    cyl(C.rojo, 0, 0.42, 0.3, 0.02, 0.02, 0.5, 8, [0.3, 0, 0]),
+    cyl(C.negro, 0, 0.66, 0.36, 0.02, 0.02, 0.42, 8, [0, 0, H]),
+    ...[-1, 1].map((s) => cyl(C.blanco, s * 0.12, 0.05, -0.38, 0.05, 0.05, 0.02, 10, [0, 0, H])),
+  ], { mat: 'metal', unique: true, maps: ['jugueteria'] }),
+  // 130
+  def('triciclo', 'Triciclo', [0.56, 0.6, 0.66], [
+    tor(C.negro, 0, 0.17, 0.22, 0.15, 0.03, [0, H, 0]),
+    tor(C.negro, -0.22, 0.1, -0.2, 0.09, 0.025, [0, H, 0]),
+    tor(C.negro, 0.22, 0.1, -0.2, 0.09, 0.025, [0, H, 0]),
+    box(C.azul, 0, 0.25, 0, 0.06, 0.06, 0.46),
+    box(C.azul, 0, 0.12, -0.2, 0.46, 0.05, 0.06),
+    rbox(C.amarillo, 0, 0.36, -0.08, 0.2, 0.06, 0.2, 0.03),
+    cyl(C.azul, 0, 0.4, 0.22, 0.02, 0.02, 0.4, 8),
+    cyl(C.rojo, 0, 0.58, 0.22, 0.022, 0.022, 0.38, 8, [0, 0, H]),
+  ], { mat: 'metal', maps: ['jugueteria'] }),
+  // 131
+  def('globo_terraqueo', 'Globo terráqueo', [0.32, 0.48, 0.32], [
+    cyl(C.madera, 0, 0.02, 0, 0.1, 0.12, 0.04, 12),
+    cyl(C.oro, 0, 0.1, 0, 0.012, 0.012, 0.14, 6),
+    sph(C.azul, 0, 0.3, 0, 0.15),
+    ico(C.verde, 0.06, 0.34, 0.1, 0.07, [1, 1, 0.5]),
+    ico(C.verde, -0.08, 0.24, 0.09, 0.06, [1, 1, 0.5]),
+    tor(C.oro, 0, 0.3, 0, 0.16, 0.008, [0, H, 0.4]),
+  ], { mat: 'plastico', maps: ['jugueteria'] }),
+  // 132
+  def('juego_mesa', 'Caja de juego de mesa', [0.42, 0.08, 0.3], [
+    box(C.azul, 0, 0.035, 0, 0.42, 0.07, 0.3),
+    box(C.amarillo, 0, 0.071, 0, 0.3, 0.003, 0.2),
+    sph(C.rojo, -0.08, 0.075, 0.03, 0.03, [1, 0.2, 1]),
+    sph(C.verde, 0.08, 0.075, -0.03, 0.03, [1, 0.2, 1]),
+  ], { mat: 'carton', tints: TINTES_SUAVES, maps: ['jugueteria'] }),
+  // 133
+  def('piano_juguete', 'Piano de juguete', [0.5, 0.36, 0.3], [
+    rbox(C.rosa, 0, 0.17, -0.04, 0.5, 0.3, 0.2, 0.03),
+    box(C.blanco, 0, 0.22, 0.09, 0.44, 0.03, 0.1),
+    ...[-0.16, -0.1, 0.02, 0.08, 0.14].map((x) => box(C.negro, x, 0.24, 0.07, 0.03, 0.02, 0.06)),
+    ...[[-0.2, 0.08], [0.2, 0.08], [-0.2, -0.12], [0.2, -0.12]].map(([x, z]) => cyl(C.rosa, x, 0.02, z, 0.02, 0.02, 0.04, 6)),
+  ], { mat: 'plastico', maps: ['jugueteria'] }),
+  // 134
+  def('tienda_juego', 'Tienda de juego', [1.2, 1.62, 1.2], [
+    cone(C.crema, 0, 0.7, 0, 0.6, 1.4, 6),
+    cyl(C.rosa, 0, 0.25, 0, 0.475, 0.525, 0.12, 6),
+    cyl(C.celeste, 0, 0.75, 0, 0.3, 0.345, 0.1, 6),
+    ...[0, 1, 2].map((i) => cyl(C.madera, Math.cos(i * 2.094) * 0.03, 1.48, Math.sin(i * 2.094) * 0.03, 0.012, 0.012, 0.28, 4, [Math.sin(i * 2.094) * 0.25, 0, -Math.cos(i * 2.094) * 0.25])),
+    box(C.amarillo, 0.08, 1.56, 0, 0.12, 0.07, 0.01),
+  ], { mat: 'tela', unique: true, hit: [[0, 0.5, 0, 0.45, 0.5, 0.45], [0, 1.15, 0, 0.2, 0.2, 0.2]], maps: ['jugueteria'] }),
+  // 135
+  def('lampara_luna', 'Lamparita de luna', [0.28, 0.32, 0.18], [
+    cyl(C.blanco, 0, 0.02, 0, 0.08, 0.09, 0.04, 12),
+    { ...sph('#fff3b0', 0, 0.18, 0, 0.13, [1, 1, 0.6]), e: 0.95 },
+    { ...sph('#f0dc8a', 0.04, 0.22, 0.07, 0.025, [1, 1, 0.4]), e: 0.6 },
+    { ...sph('#f0dc8a', -0.05, 0.14, 0.07, 0.02, [1, 1, 0.4]), e: 0.6 },
+  ], { mat: 'plastico', maps: ['jugueteria'] }),
+  // 136
+  def('estrella_luz', 'Estrella luminosa', [0.34, 0.36, 0.1], [
+    box(C.blanco, 0, 0.02, 0, 0.16, 0.04, 0.1),
+    ...[0, 1, 2, 3, 4].map((i) => ({ ...cone('#ffe14d', Math.sin(i * 1.2566) * 0.08, 0.2 + Math.cos(i * 1.2566) * 0.08, 0, 0.05, 0.12, 4, [0, 0, -i * 1.2566]), e: 0.9 })),
+    { ...sph('#ffe14d', 0, 0.2, 0, 0.07, [1, 1, 0.5]), e: 0.9 },
+  ], { mat: 'plastico', maps: ['jugueteria'] }),
+  // 137
+  def('caja_musica', 'Caja de música', [0.24, 0.3, 0.2], [
+    rbox(C.rosa, 0, 0.06, 0, 0.24, 0.12, 0.18, 0.02),
+    rbox(C.rosaClaro, 0, 0.2, -0.1, 0.24, 0.18, 0.02, 0.01, [-0.2, 0, 0]),
+    cyl(C.oro, 0, 0.13, 0, 0.04, 0.04, 0.02, 10),
+    sph(C.blanco, 0, 0.19, 0, 0.025, [1, 1.6, 1]),
+    cone(C.rosaClaro, 0, 0.165, 0, 0.04, 0.05, 8),
+  ], { mat: 'madera', maps: ['jugueteria'] }),
+  // 138
+  def('caja_sorpresa', 'Caja sorpresa', [0.22, 0.48, 0.22], [
+    box(C.azul, 0, 0.1, 0, 0.2, 0.2, 0.2),
+    box(C.amarillo, 0, 0.1, 0.101, 0.12, 0.12, 0.003),
+    cyl(C.metal, 0, 0.26, 0, 0.03, 0.03, 0.14, 8),
+    sph(C.blanco, 0, 0.36, 0, 0.06),
+    cone(C.rojo, 0, 0.44, 0, 0.05, 0.08, 8),
+    sph(C.rojo, 0, 0.36, 0.06, 0.015),
+    box(C.azul, 0, 0.3, -0.105, 0.2, 0.2, 0.012, [-0.15, 0, 0]),
+    cyl(C.oro, 0.11, 0.12, 0, 0.01, 0.01, 0.06, 6, [0, 0, H]),
+  ], { mat: 'madera', maps: ['jugueteria'] }),
+  // 139
+  def('hucha', 'Hucha de cerdito', [0.28, 0.22, 0.18], [
+    sph(C.rosa, 0, 0.11, 0, 0.09, [1.35, 1, 1]),
+    cyl(C.rosa, 0.12, 0.11, 0, 0.035, 0.035, 0.03, 10, [0, 0, H]),
+    cone(C.rosa, 0.06, 0.2, 0.04, 0.025, 0.04, 6), cone(C.rosa, 0.06, 0.2, -0.04, 0.025, 0.04, 6),
+    ...[[-0.06, 0.04], [0.06, 0.04], [-0.06, -0.04], [0.06, -0.04]].map(([x, z]) => cyl(C.rosa, x, 0.02, z, 0.018, 0.018, 0.04, 6)),
+    box(C.negro, -0.02, 0.2, 0, 0.06, 0.004, 0.012),
+  ], { mat: 'ceramica', maps: ['jugueteria'] }),
+  // 140
+  def('avion_juguete', 'Avión de juguete', [0.5, 0.18, 0.46], [
+    cap(C.blanco, 0, 0.08, 0, 0.05, 0.34, [H, 0, 0]),
+    box(C.rojo, 0, 0.08, 0.02, 0.5, 0.02, 0.12),
+    box(C.rojo, 0, 0.1, -0.19, 0.18, 0.015, 0.06),
+    box(C.rojo, 0, 0.15, -0.19, 0.015, 0.1, 0.06),
+    { ...sph(C.celeste, 0, 0.11, 0.12, 0.03, [1, 0.8, 1.5]), e: 0.3 },
+    cyl(C.grisOsc, 0, 0.08, 0.23, 0.012, 0.012, 0.02, 6, [H, 0, 0]),
+  ], { mat: 'plastico', tints: ['#ffffff', '#c8e0ff', '#ffe080'], maps: ['jugueteria'] }),
+  // 141
+  def('barco_juguete', 'Barco de juguete', [0.2, 0.46, 0.5], [
+    rbox(C.rojo, 0, 0.05, 0, 0.18, 0.1, 0.42, 0.04),
+    box(C.blanco, 0, 0.13, -0.04, 0.14, 0.06, 0.2),
+    cyl(C.madera, 0, 0.27, 0.02, 0.008, 0.008, 0.34, 6),
+    box(C.blanco, 0, 0.28, 0.09, 0.01, 0.22, 0.13),
+    cone(C.amarillo, 0, 0.44, 0.02, 0.015, 0.04, 4),
+  ], { mat: 'madera', maps: ['jugueteria'] }),
+  // 142
+  def('cubo_playa', 'Cubo y pala', [0.24, 0.3, 0.22], [
+    cyl(C.amarillo, 0, 0.09, 0, 0.1, 0.075, 0.18, 12),
+    tor(C.rojo, 0, 0.16, 0, 0.1, 0.008, [0, 0, 0], Math.PI),
+    box(C.azul, 0.06, 0.2, 0, 0.03, 0.16, 0.012, [0, 0, -0.4]),
+    box(C.azul, 0.1, 0.12, 0, 0.06, 0.06, 0.012, [0, 0, -0.4]),
+  ], { mat: 'plastico', tints: ['#ffffff', '#b0d0ff', '#ffb0d0'], maps: ['jugueteria'] }),
+  // 143
+  def('mochila', 'Mochila', [0.3, 0.42, 0.2], [
+    rbox(C.blanco, 0, 0.19, 0, 0.3, 0.38, 0.16, 0.06),
+    rbox(C.crema, 0, 0.12, 0.08, 0.22, 0.16, 0.06, 0.03),
+    tor(C.grisOsc, 0, 0.36, -0.03, 0.06, 0.012, [0, 0, 0], Math.PI),
+    sph(C.amarillo, 0.06, 0.25, 0.085, 0.025, [1, 1, 0.4]),
+  ], { mat: 'tela', tints: TINTES_VIVOS, maps: ['jugueteria'] }),
+  // 144
+  def('monopatin', 'Monopatín', [0.22, 0.11, 0.78], [
+    rbox(C.morado, 0, 0.08, 0, 0.21, 0.02, 0.76, 0.01),
+    box(C.metal, 0, 0.055, 0.26, 0.14, 0.03, 0.04), box(C.metal, 0, 0.055, -0.26, 0.14, 0.03, 0.04),
+    ...[[-0.08, 0.26], [0.08, 0.26], [-0.08, -0.26], [0.08, -0.26]].map(([x, z]) => cyl(C.amarillo, x, 0.028, z, 0.028, 0.028, 0.03, 10, [0, 0, H])),
+  ], { mat: 'madera', tints: ['#ffffff', '#ff9a9a', '#9adcff'], maps: ['jugueteria'] }),
+  // 145
+  def('mesa_infantil', 'Mesita infantil', [0.8, 0.5, 0.6], [
+    rbox(C.amarillo, 0, 0.48, 0, 0.8, 0.04, 0.6, 0.02),
+    ...legs(C.rojo, 0.8, 0.6, 0.46, 0.05, 0.07),
+  ], { mat: 'madera', maps: ['jugueteria'] }),
+  // 146
+  def('silla_infantil', 'Sillita infantil', [0.32, 0.56, 0.32], [
+    rbox(C.blanco, 0, 0.28, 0, 0.32, 0.04, 0.32, 0.02),
+    rbox(C.blanco, 0, 0.44, -0.14, 0.32, 0.24, 0.04, 0.02),
+    ...legs(C.crema, 0.32, 0.32, 0.27, 0.04, 0.04),
+  ], { mat: 'madera', tints: TINTES_VIVOS, maps: ['jugueteria'] }),
+  // 147
+  def('pelota_saltarina', 'Pelota saltarina', [0.5, 0.62, 0.5], [
+    sph(C.blanco, 0, 0.24, 0, 0.24),
+    tor(C.blanco, 0, 0.53, 0, 0.06, 0.02, [0, 0, 0]),
+    cyl(C.blanco, 0, 0.47, 0, 0.02, 0.03, 0.06, 6),
+    sph(C.negro, -0.07, 0.32, 0.215, 0.02), sph(C.negro, 0.07, 0.32, 0.215, 0.02),
+    tor(C.negro, 0, 0.24, 0.232, 0.06, 0.008, [0, 0, Math.PI], Math.PI),
+  ], { mat: 'plastico', tints: ['#ff9a3c', '#ff9aa0', '#9ad8ff', '#b8ff9a'], maps: ['jugueteria'] }),
+  // 148
+  def('dado_gigante', 'Dado gigante', [0.4, 0.4, 0.4], [
+    rbox(C.blanco, 0, 0.2, 0, 0.4, 0.4, 0.4, 0.06),
+    sph(C.negro, 0, 0.2, 0.2, 0.035, [1, 1, 0.3]),
+    sph(C.negro, -0.1, 0.3, 0.2, 0.035, [1, 1, 0.3]), sph(C.negro, 0.1, 0.1, 0.2, 0.035, [1, 1, 0.3]),
+    sph(C.negro, 0.2, 0.3, -0.1, 0.035, [0.3, 1, 1]), sph(C.negro, 0.2, 0.1, 0.1, 0.035, [0.3, 1, 1]),
+    sph(C.negro, 0, 0.4, 0, 0.035, [1, 0.3, 1]),
+  ], { mat: 'tela', tints: ['#ef4b4b', '#4a9df8', '#ffd23f', '#5cc96b'], maps: ['jugueteria'] }),
+  // 149
+  def('guitarra_juguete', 'Guitarra de juguete', [0.28, 0.68, 0.1], [
+    sph(C.naranja, 0, 0.12, 0, 0.12, [1, 1, 0.4]),
+    sph(C.naranja, 0, 0.28, 0, 0.09, [1, 1, 0.4]),
+    sph(C.marron, 0, 0.2, 0.045, 0.035, [1, 1, 0.15]),
+    box(C.maderaOsc, 0, 0.48, 0, 0.04, 0.3, 0.025),
+    box(C.maderaOsc, 0, 0.64, 0, 0.07, 0.06, 0.03),
+  ], { mat: 'madera', maps: ['jugueteria'] }),
 ];
 
 // Índices por id de texto
+// Objetos que también aparecen en otros mapas (la etiqueta «maps» es informativa: no viaja por la red)
+const TAMBIEN = {
+  super: ['maceta', 'libros_pila', 'cubo', 'caja_carton', 'papelera', 'galletero', 'banco_jardin', 'cafetera', 'botella_leche', 'tarro'],
+  jugueteria: ['maceta', 'muneca', 'gato_peluche', 'cubo', 'caja_carton', 'baul', 'caballito', 'papelera', 'banco_jardin', 'patito',
+    'palet', 'palet_cajas', 'cubo_fregona', 'carretilla_mano', 'cono_trafico', 'contenedor'],
+};
+for (const [mapa, ids] of Object.entries(TAMBIEN)) {
+  for (const id of ids) { const d = PROPS.find((p) => p.id === id); if (d && !d.maps.includes(mapa)) d.maps.push(mapa); }
+}
+
 export const PROP_INDEX = Object.fromEntries(PROPS.map((p, i) => [p.id, i]));
 export const propById = (id) => PROPS[PROP_INDEX[id]];
 

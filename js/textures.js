@@ -13,6 +13,8 @@ const ROUGH = {
   barandilla: 0.45, rodapie: 0.45, valla: 0.8, baldosa: 0.28, baldosa_azul: 0.28, azulejo: 0.22,
   azulejo_lav: 0.22, azulejo_bano: 0.2, moqueta: 1, yeso: 0.95, cesped: 1, tierra: 1, piedra: 0.85,
   ladrillo: 0.9, hollin: 1, encimera: 0.3, mueble: 0.4, tejado: 0.6, contraventana: 0.6,
+  terrazo: 0.25, pared_super: 0.6, chapa: 0.4, chapa_blanca: 0.35, hormigon: 0.9, asfalto: 0.95,
+  suelo_juguetes: 0.35, pared_noche: 0.8, fachada_tienda: 0.6, acera: 0.85, cinta: 0.7,
 };
 
 // Metros que ocupa una repetición de cada textura
@@ -22,6 +24,8 @@ const SCALE = {
   fachada: 2.5, cesped: 3, tierra: 3, piedra: 1.6, valla: 1.8, escalera: 1.2, barandilla: 1,
   ladrillo: 1.2, repisa: 1, hollin: 1, encimera: 1.5, mueble: 1.2, tablas: 2, tablas_ext: 2,
   madera_vieja: 2, tejado: 1.6, nada: 1, rodapie: 1, fachada2: 2.5, contraventana: 1.2,
+  terrazo: 2.4, pared_super: 2, chapa: 1.6, chapa_blanca: 1.2, hormigon: 3, asfalto: 4,
+  suelo_juguetes: 2, pared_noche: 2, fachada_tienda: 2, acera: 1.2, cinta: 1,
 };
 
 function ctx2d(size) {
@@ -212,6 +216,77 @@ const DRAW = {
       g.fillStyle = '#2f8d61'; g.fillRect(0, y, S, 6);
       g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, y + 7, S, 3);
     }
+  },  // ----- Supermercado -----
+  // Terrazo blanco con chinas de colores y juntas grandes
+  terrazo: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#f3f0ea'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 1400, ['#c9c2b6', '#9aa5b1', '#e8b9a0', '#b8d4c8', '#ffffff'], 1, 3, 0.6);
+    g.fillStyle = 'rgba(120,110,100,0.25)';
+    g.fillRect(0, 0, S, 2); g.fillRect(0, 0, 2, S); g.fillRect(0, S / 2, S, 2); g.fillRect(S / 2, 0, 2, S);
+  },
+  // Pared del súper: blanca con una franja menta y otra amarilla
+  pared_super: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#fbfbf6'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 200, ['#eeeee6', '#ffffff'], 2, 5, 0.35);
+    g.fillStyle = '#8fe0c6'; g.fillRect(0, S * 0.7, S, S * 0.12);
+    g.fillStyle = '#ffd96a'; g.fillRect(0, S * 0.84, S, S * 0.04);
+  },
+  // Chapa gris ondulada (exterior, techo, estanterías de almacén)
+  chapa: (g) => {
+    const S = TEX_SIZE; g.fillStyle = '#b9c3cc'; g.fillRect(0, 0, S, S);
+    for (let x = 0; x < S; x += 16) {
+      g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x, 0, 5, S);
+      g.fillStyle = 'rgba(60,70,80,0.18)'; g.fillRect(x + 10, 0, 4, S);
+    }
+  },
+  // Chapa blanca lacada (góndolas, frigoríficos)
+  chapa_blanca: (g) => {
+    const S = TEX_SIZE; g.fillStyle = '#f2f5f8'; g.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgba(120,140,160,0.18)';
+    for (let y = 0; y < S; y += 64) g.fillRect(0, y, S, 2);
+    g.fillStyle = 'rgba(74,157,248,0.5)'; g.fillRect(0, S - 18, S, 10);
+  },
+  // Hormigón pulido del almacén
+  hormigon: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#c8c6c0'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 900, ['#b5b2aa', '#d8d6d0', '#a9a69e'], 2, 7, 0.35);
+    g.fillStyle = 'rgba(90,90,90,0.2)'; g.fillRect(0, 0, S, 2); g.fillRect(0, 0, 2, S);
+  },
+  // Asfalto gris azulado
+  asfalto: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#6d7480'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 1800, ['#5c626c', '#80878f', '#4f5560'], 1, 2.5, 0.55);
+  },
+  // Cinta de caja: goma negra con franjas
+  cinta: (g) => {
+    const S = TEX_SIZE; g.fillStyle = '#3a3f46'; g.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgba(255,255,255,0.12)';
+    for (let y = 0; y < S; y += 24) g.fillRect(0, y, S, 6);
+  },
+  // ----- Juguetería -----
+  // Suelo de damero pastel
+  suelo_juguetes: (g) => tiles(g, 4, '#ffd6e6', '#cfe6ff', '#e9dff5', 10),
+  // Pared lila con estrellitas
+  pared_noche: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#c9b6f2'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 14; i++) {
+      const x = rng() * S, y = rng() * S, r = 4 + rng() * 5;
+      g.fillStyle = ['#fff3b0', '#ffffff', '#ffd6e6'][i % 3];
+      g.beginPath();
+      for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      g.closePath(); g.fill();
+    }
+  },
+  // Fachada de la juguetería: rayas rosas y crema
+  fachada_tienda: (g) => {
+    const S = TEX_SIZE; g.fillStyle = '#ffe3ef'; g.fillRect(0, 0, S, S);
+    for (let x = 0; x < S; x += 64) { g.fillStyle = '#ff9fc6'; g.fillRect(x, 0, 32, S); }
+    g.fillStyle = 'rgba(255,255,255,0.25)'; for (let x = 0; x < S; x += 64) g.fillRect(x + 4, 0, 4, S);
+  },
+  // Baldosas de acera
+  acera: (g, rng) => {
+    tiles(g, 4, '#d9d4cc', '#cfc9c0', '#a9a39a', 3);
+    speckle(g, rng, 500, ['#bdb6ac', '#e8e3db'], 1, 2.5, 0.4);
   },
 };
 

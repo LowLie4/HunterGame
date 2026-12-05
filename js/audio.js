@@ -1,4 +1,5 @@
-// Sonidos generados con Web Audio (sin archivos). Efectos con posición 3D y silbidos.
+// Sonidos generados con Web Audio (sin archivos). Efectos con posición 3D, silbidos y música por mapa.
+import { SONGS, musicStep, midiToHz } from './music.js';
 
 export class AudioSys {
   constructor() {
@@ -73,6 +74,57 @@ export class AudioSys {
     f(this, out, this.ctx.currentTime + 0.005, opts);
     // liberar nodos al terminar
     setTimeout(() => out.disconnect(), 4000);
+  }
+
+  // Música del mapa (null para silencio). Se puede llamar en cada fotograma: solo cambia si cambia el id.
+  music(id) {
+    if (!this.ctx) return;
+    const want = SONGS[id] ? id : null;
+    if ((this.song ? this.song.id : null) === want) return;
+    this._stopMusic();
+    if (!want) return;
+    const now = this.ctx.currentTime;
+    const out = this.ctx.createGain();
+    out.gain.setValueAtTime(0.0001, now);
+    out.gain.exponentialRampToValueAtTime(1, now + 2);
+    out.connect(this.musicBus);
+    this.song = { id: want, s: SONGS[want], step: 0, t: now + 0.1, out };
+    this.musicTimer = setInterval(() => this._tickMusic(), 120);
+  }
+
+  _tickMusic() {
+    const song = this.song;
+    if (!song || this.ctx.state !== 'running') return;
+    const e = 60 / song.s.bpm / 2;
+    const now = this.ctx.currentTime;
+    if (song.t < now) song.t = now + 0.05;            // la pestaña estuvo en segundo plano
+    while (song.t < now + 0.4) {
+      for (const n of musicStep(song.s, song.step)) this._note(song.out, song.s, n, song.t, e);
+      song.t += e;
+      song.step++;
+    }
+  }
+
+  _note(out, s, n, t, e) {
+    if (n.part === 'hat') { this.noiseBurst(out, t, 0.035, n.vol, 'highpass', 7000); return; }
+    const f = midiToHz(n.midi), dur = n.dur * e;
+    if (n.part === 'pad') { this.osc(out, s.pad, f, f, t, dur, n.vol, 0.25); return; }
+    if (n.part === 'bass') { this.osc(out, s.bass, f, f, t, dur, n.vol, 0.01); return; }
+    const v = s.lead === 'square' ? n.vol * 0.45 : n.vol;
+    this.osc(out, s.lead, f, f, t, s.bell ? dur * 2.5 : dur * 0.9, v, 0.008);
+    if (s.bell) this.osc(out, 'sine', f * 2, f * 2, t, dur * 1.4, v * 0.35, 0.004);   // brillo de caja de música
+  }
+
+  _stopMusic() {
+    clearInterval(this.musicTimer);
+    if (this.song) {
+      const o = this.song.out, now = this.ctx.currentTime;
+      o.gain.cancelScheduledValues(now);
+      o.gain.setValueAtTime(Math.max(0.0001, o.gain.value), now);
+      o.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+      setTimeout(() => o.disconnect(), 1200);
+    }
+    this.song = null;
   }
 
   // Utilidades de síntesis

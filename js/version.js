@@ -1,8 +1,20 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.3.0',
+    date: '2026-12-05',
+    title: 'Supermercado y Juguetería de noche',
+    items: [
+      'Nuevo mapa Supermercado: aparcamiento con coches, cajas registradoras, cinco pasillos de estanterías llenas de productos, frigoríficos, frutería, panadería, almacén con estanterías de palés de dos alturas, oficina en un altillo, muelle de carga y callejones para dar la vuelta.',
+      'Nuevo mapa Juguetería de noche: está oscuro y se juega con linterna. Calle con farolas y letrero de neón, escaparates por los que se puede saltar, castillo de juegos, piscina de bolas, altillo alrededor de un hueco central con dos escaleras y trastienda con salida al callejón.',
+      '84 objetos nuevos en los que transformarse: latas, cereales, garrafas, sandías, carritos, palés, máquina de bebidas… y ositos, robots, cohetes, dinosaurios, triciclos, tambores, peonzas y muchos más. Algunos juguetes brillan en la oscuridad.',
+      'Música propia para cada mapa, generada con Web Audio: tranquila en la casa, de hilo musical en el súper y de caja de música en la juguetería.',
+      'Texturas nuevas dibujadas por código: terrazo, chapa, hormigón, asfalto, acera, suelo de damero pastel y paredes con estrellitas.',
+    ],
+  },
   {
     version: '0.2.0',
     date: '2026-12-04',

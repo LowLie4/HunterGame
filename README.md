@@ -3,8 +3,8 @@
 Juego de escondite en 3D para el navegador: un equipo se disfraza de objetos del escenario y el otro
 tiene que encontrarlos. Estilo de juguete *low-poly*, todo el arte y el sonido se generan por código.
 
-> Estado: **fase 2 (multijugador)**. Modo de práctica y salas multijugador con código en la Casa de la abuela.
-> Los mapas Supermercado y Juguetería de noche llegan en la fase 3.
+> Estado: **fase 3 (tres mapas)**. Modo de práctica y salas multijugador con código en la Casa de la abuela,
+> el Supermercado y la Juguetería de noche.
 
 ## Cómo jugar
 
@@ -82,8 +82,14 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
 
 1. **Casa de la abuela** *(disponible)*: salón con chimenea, cocina, recibidor, lavadero, baño, dormitorio,
    cuarto de costura, desván con altillo, balcón con escalera exterior y jardín. 66 tipos de objetos.
-2. **Supermercado** *(fase 3)*.
-3. **Juguetería de noche** *(fase 3)*: mapa oscuro con linterna.
+2. **Supermercado**: aparcamiento, cajas, cinco pasillos de estanterías, frigoríficos, frutería, panadería,
+   almacén con estanterías de palés (se puede subir), oficina en un altillo, muelle de carga y callejones.
+   Varias puertas para dar la vuelta (entrada, laterales, emergencia y muelle).
+3. **Juguetería de noche**: mapa **oscuro** que se juega con linterna (`L`). Calle con farolas, escaparates por los
+   que se puede saltar, castillo de juegos, piscina de bolas, altillo alrededor de un hueco central con dos
+   escaleras y trastienda con salida al callejón. Algunos juguetes brillan.
+
+Cada mapa tiene su propia música (generada con Web Audio) y más de 40 tipos de objetos en los que transformarse.
 
 ## Ajustes
 
@@ -140,7 +146,8 @@ js/render.js        escena Three.js: luces, cielo, césped, sombras, cámaras y 
 js/post.js          postprocesado: contorno, brillo, color y viñeta
 js/models.js        convierte las piezas en geometría (objetos, cazadores, armas, estructura)
 js/textures.js      texturas dibujadas en canvas
-js/audio.js         efectos y silbidos con Web Audio
+js/audio.js         efectos, silbidos y música con Web Audio
+js/music.js         música de cada mapa como datos y secuenciador (puro)
 js/protocol.js      protocolo de red puro: códigos de sala, instantáneas, controles, chat
 js/online.js        sala multijugador: anfitrión e invitado (sin DOM, se prueba con Node)
 js/net.js           transporte: Trystero (Nostr) o local entre pestañas para pruebas
@@ -172,10 +179,11 @@ node tools/check-online.mjs tools/capturas 60
 Para probarlo a mano en un mismo ordenador sin internet, abre dos pestañas con `?red=local` en la
 dirección (por ejemplo <http://localhost:8000/?red=local>), crea la sala en una y únete en la otra.
 
-Capturas del mapa desde cámaras fijas para comparar la calidad gráfica (`baja`, `media` o `alta`):
+Capturas de un mapa desde cámaras fijas para comparar la calidad gráfica (`baja`, `media` o `alta`;
+el tercer argumento es el mapa: `casa`, `super` o `jugueteria`):
 
 ```bash
-node tools/vistas.mjs alta
+node tools/vistas.mjs alta tools/capturas/vistas super
 ```
 
 ## Licencias

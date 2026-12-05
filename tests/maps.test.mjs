@@ -139,3 +139,61 @@ test('decoración: todos los tipos usados en los mapas existen y el seto tiene c
   const b = createBody(setos[0].x, 0, setos[0].z);
   assert.ok(bodyBlocked(world, b, setos[0].x, 0.05, setos[0].z), 'el seto debería bloquear');
 });
+
+// Comprueba que un cuerpo de jugador puede recorrer un tramo recto sin chocar
+function pasoLibre(world, [x, y, z], [dx, dz], len = 2.2) {
+  const b = createBody(x, y, z);
+  for (let t = 0; t <= len; t += 0.05) {
+    const px = x + dx * t, pz = z + dz * t;
+    if (bodyBlocked(world, b, px, y + 0.05, pz)) return `bloqueado en ${px.toFixed(2)},${pz.toFixed(2)}`;
+  }
+  return null;
+}
+
+test('supermercado: se puede entrar y dar la vuelta por varias puertas', () => {
+  const m = getMap('super');
+  const world = createWorld(mapColliders(m));
+  const pasos = [
+    [[14.0, 0.13, -1.2], [0, 1]],   // entrada principal
+    [[-1.2, 0, 11.5], [1, 0]],      // puerta lateral oeste (frutería)
+    [[4.0, 0, 18.9], [0, 1]],       // sala → almacén (bajo el altillo)
+    [[26.0, 0, 18.9], [0, 1]],      // sala → almacén (este)
+    [[28.8, 0, 23.5], [1, 0]],      // muelle de carga
+    [[28.8, 0, 17.7], [1, 0]],      // salida de emergencia este
+    [[-1.2, 0, 23.7], [1, 0]],      // puerta oeste del almacén
+  ];
+  for (const [p, d] of pasos) assert.equal(pasoLibre(world, p, d), null, 'paso en ' + p.join(','));
+  // El altillo y la parte de arriba de las estanterías son transitables
+  for (const [x, y, z] of [[4, 3.0, 24.5], [13.5, 3.0, 25.6], [9.2, 3.0, 21.0]]) {
+    assert.equal(bodyBlocked(world, createBody(x, y + 0.05, z)), false, `arriba bloqueado en ${x},${y},${z}`);
+  }
+  assert.ok(m.levels.length >= 3);
+});
+
+test('juguetería: oscura, con puertas delantera, lateral y trasera, y altillo con dos escaleras', () => {
+  const m = getMap('jugueteria');
+  assert.equal(m.dark, true);
+  const world = createWorld(mapColliders(m));
+  const pasos = [
+    [[11.0, 0.13, -1.2], [0, 1]],   // puerta principal
+    [[-1.2, 0, 8.7], [1, 0]],       // puerta lateral oeste
+    [[10.7, 0, 17.0], [0, 1]],      // trastienda → callejón
+    [[2.7, 0, 13.3], [0, 1]],       // tienda → trastienda (oeste)
+    [[19.3, 0, 13.3], [0, 1]],      // tienda → trastienda (este)
+  ];
+  for (const [p, d] of pasos) assert.equal(pasoLibre(world, p, d), null, 'paso en ' + p.join(','));
+  // Lo alto de cada escalera conecta con el altillo
+  for (const [x, z] of [[6.8, 12.8], [6.8, 13.6], [15.2, 5.2], [15.2, 4.4]]) {
+    assert.equal(bodyBlocked(world, createBody(x, 3.45, z)), false, `escalera bloqueada en ${x},${z}`);
+  }
+});
+
+test('cada objeto dice en qué mapas aparece', () => {
+  const uso = new Map();
+  for (const id of availableMaps()) for (const p of getMap(id).props) {
+    const d = PROPS[p.t];
+    if (!uso.has(d.id)) uso.set(d.id, new Set());
+    uso.get(d.id).add(id);
+  }
+  for (const [id, mapas] of uso) for (const m of mapas) assert.ok(PROPS[PROP_INDEX[id]].maps.includes(m), `${id} sale en ${m}`);
+});

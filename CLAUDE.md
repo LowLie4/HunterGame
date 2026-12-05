@@ -71,6 +71,7 @@ js/post.js        postprocesado propio (contorno, brillo, color)
 js/models.js      convierte piezas de datos en geometría Three.js
 js/textures.js    texturas dibujadas en canvas
 js/audio.js       efectos y música con Web Audio
+js/music.js       música de cada mapa (datos y secuenciador puro)
 js/net.js         transporte Trystero (y local para pruebas)
 js/online.js      sala: anfitrión e invitado (puro, sin DOM)
 js/protocol.js    protocolo puro: códigos, instantáneas, controles, chat
