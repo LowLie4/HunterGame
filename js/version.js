@@ -1,8 +1,17 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.3.1';
+export const VERSION = '0.3.2';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.3.2',
+    date: '2026-12-05',
+    title: 'Pistola más fuerte y silbidos que atraviesan paredes',
+    items: [
+      'La pistola de agua quita más vida: 10 por chorro en vez de 6.',
+      'Los silbidos se oyen más bajos y apagados si hay paredes o suelos de por medio: un objeto que silba en el piso de arriba ya no parece que esté delante, y en otra sala suena amortiguado. Así se nota mejor dónde está.',
+    ],
+  },
   {
     version: '0.3.1',
     date: '2026-12-05',

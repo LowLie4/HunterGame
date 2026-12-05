@@ -7,6 +7,7 @@ import * as S from './sim.js';
 import { TEAM, PHASE, EV, WEAPONS, PHASE_NAMES } from './game.js';
 import { PROPS, WHISTLES, moveNoise, propBodySize } from './props.js';
 import { getMap } from './maps.js';
+import { soundThrough } from './acoustics.js';
 import { DT, raycastWorld } from './physics.js';
 import { PLAYER_COLORS } from './models.js';
 import * as P from './protocol.js';
@@ -763,7 +764,9 @@ function handleEvents(evs) {
       case EV.WHISTLE: {
         const mine = e.id === myId;
         const pos = e.pos || playerPos(sim, e.id);
-        audio.play(WHISTLES[e.s], { pos: mine ? null : pos, vol: mine ? 0.6 : 1.4, ref: 4 });
+        // Paredes y suelos de por medio lo apagan: así se nota si está en otra sala o en otro piso
+        const m = !mine && pos ? soundThrough(sim.map, renderer.camera.position.toArray(), [pos[0], pos[1] + 0.3, pos[2]]) : { vol: 1, cutoff: 0 };
+        audio.play(WHISTLES[e.s], { pos: mine ? null : pos, vol: mine ? 0.6 : 1.4 * m.vol, ref: 4, cutoff: m.cutoff });
         if (pos) renderer.notes(pos);
         if (mine && !e.m) UI.toast('¡Silbido obligatorio!', 'blue');
         break;

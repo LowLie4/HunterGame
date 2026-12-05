@@ -46,7 +46,8 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
   pasan a ser los de ese objeto (los grandes aguantan más, pero se ven más). Pueden bloquear el giro (**R**)
   para quedarse mirando a la pared y pegarse al suelo (**F**). Tienen **doble salto** (pulsar otra vez en el aire)
   para llegar a escondites altos, pero hace ruido. Cada 30 s sueltan un silbido obligatorio;
-  silbar a mano (**Q**) da puntos.
+  silbar a mano (**Q**) da puntos. Los silbidos suenan más bajos y apagados a través de paredes y suelos,
+  así se distingue si vienen de otra sala o de otro piso.
 - **Cazadores**: pistola de agua o lanzabolas de pintura (con dispersión leve) y una granada de pintura
   por ronda. **Disparar a un objeto que no es un jugador les quita vida.**
 
@@ -153,6 +154,7 @@ js/models.js        convierte las piezas en geometría (objetos, cazadores, arma
 js/textures.js      texturas dibujadas en canvas
 js/audio.js         efectos, silbidos y música con Web Audio
 js/music.js         música de cada mapa como datos y secuenciador (puro)
+js/acoustics.js     cuánto apagan paredes y suelos un sonido (puro)
 js/protocol.js      protocolo de red puro: códigos de sala, instantáneas, controles, chat
 js/online.js        sala multijugador: anfitrión e invitado (sin DOM, se prueba con Node)
 js/net.js           transporte: Trystero (Nostr) o local entre pestañas para pruebas

@@ -38,7 +38,7 @@ export const RULES = {
 
 // Armas (lista de red: solo crece por el final)
 export const WEAPONS = [
-  { id: 'agua', name: 'Pistola de agua', rate: 0.1, dmg: 6, spread: 0.016, range: 16, penalty: 2 },
+  { id: 'agua', name: 'Pistola de agua', rate: 0.1, dmg: 10, spread: 0.016, range: 16, penalty: 2 },
   { id: 'pintura', name: 'Lanzabolas de pintura', rate: 0.38, dmg: 22, spread: 0.028, range: 45, penalty: 6 },
 ];
 export const GRENADE = { radius: 3.2, dmg: 95, fuse: 1.8, speed: 13 };

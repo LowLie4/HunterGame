@@ -60,7 +60,12 @@ export class AudioSys {
       p.rolloffFactor = opts.rolloff ?? 1.1;
       if (p.positionX) { p.positionX.value = opts.pos[0]; p.positionY.value = opts.pos[1]; p.positionZ.value = opts.pos[2]; }
       else p.setPosition(...opts.pos);
-      g.connect(p);
+      // Sonido apagado (detrás de paredes o en otro piso): filtro de graves
+      if (opts.cutoff) {
+        const f = this.ctx.createBiquadFilter();
+        f.type = 'lowpass'; f.frequency.value = opts.cutoff; f.Q.value = 0.7;
+        g.connect(f); f.connect(p);
+      } else g.connect(p);
       p.connect(this.sfx);
     } else g.connect(this.sfx);
     return g;
