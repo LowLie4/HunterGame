@@ -359,8 +359,9 @@ export function endRound(g, winner) {
   }
   table.sort((a, b) => b.score - a.score);
   g.lastRoundTable = table;
+  g.lastReveal = revealSpots(g);
   setPhase(g, PHASE.END, g.rules.endTime);
-  emit(g, { e: EV.ROUND_END, winner, table });
+  emit(g, { e: EV.ROUND_END, winner, table, reveal: g.lastReveal });
 }
 
 // Puntos por aguantar con un cazador cerca. dist: distancia al cazador más cercano que lo ve
@@ -393,6 +394,18 @@ export function voteLobby(g, id, force = false) {
 export function lobbyVotes(g) {
   const on = [...g.players.values()].filter((p) => p.connected);
   return { ready: on.filter((p) => p.lobbyVote).length, total: on.length };
+}
+
+// Dónde estaba cada objeto al acabar la ronda (los que aguantaron y dónde encontraron a los demás).
+// [id, x, y, z, aguantó (1/0)] con dos decimales: viaja en el evento de fin de ronda.
+export function revealSpots(g) {
+  const out = [];
+  const r2 = (v) => Math.round(v * 100) / 100;
+  for (const p of g.players.values()) {
+    if (p.team !== TEAM.PROP || !p.connected || !p.body) continue;
+    out.push([p.id, r2(p.body.x), r2(p.body.y), r2(p.body.z), p.alive ? 1 : 0]);
+  }
+  return out;
 }
 
 export function accuracy(s) {

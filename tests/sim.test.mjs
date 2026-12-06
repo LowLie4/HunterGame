@@ -154,9 +154,10 @@ test('el disparo del cazador hiere al jugador escondido (anfitrión con 2 jugado
   assert.ok(prop.hp < hp0, `vida ${prop.hp} < ${hp0}`);
   assert.equal(hunter.stats.hits, 1);
   // Seguir disparando hasta eliminarlo: ganan los cazadores
-  for (let i = 0; i < 400 && prop.alive; i++) S.step(sim, new Map([[hunter.id, cmd({ yaw: 0, pitch, btn: BTN.FIRE })]]));
-  assert.equal(prop.alive, false);
+  for (let i = 0; i < 400 && g.phase !== PHASE.END; i++) S.step(sim, new Map([[hunter.id, cmd({ yaw: 0, pitch, btn: BTN.FIRE })]]));
+  assert.equal(hunter.stats.found, 1, 'lo ha encontrado');
   assert.equal(g.phase, PHASE.END);
+  assert.ok(prop.alive, 'al acabar la ronda vuelve a aparecer para poder moverse');
   assert.equal(g.winner, TEAM.HUNTER);
 });
 
@@ -300,4 +301,35 @@ test('los objetos suman puntos con un cazador cerca, pero no a través de parede
   // Justo encima, en el aula de arriba: nada
   assert.equal(medir(2, 3.4, 3), 0);
   assert.ok(prop.stats.near > 0);
+});
+
+test('fin de ronda: se guarda dónde estaba cada objeto y todos pueden moverse', () => {
+  const sim = S.createSim({ mapId: 'casa', seed: 11 });
+  S.addPlayer(sim, { id: 'a' }); S.addPlayer(sim, { id: 'b' }); S.addPlayer(sim, { id: 'c' });
+  S.startRound(sim);
+  const g = sim.game;
+  g.timer = 0.001; steps(sim, 2);
+  const hunter = [...g.players.values()].find((q) => q.team === TEAM.HUNTER);
+  const [p1, p2] = [...g.players.values()].filter((q) => q.team === TEAM.PROP);
+  // p1 se queda pegado al suelo; a p2 lo encuentran
+  p1.anchored = true;
+  const sitio1 = [p1.body.x, p1.body.y, p1.body.z];
+  p2.alive = false;
+  const sitio2 = [p2.body.x, p2.body.z];
+  g.timer = 0.001; steps(sim, 2);
+  assert.equal(g.phase, PHASE.END);
+  const rv = new Map(g.lastReveal.map((r) => [r[0], r]));
+  assert.equal(rv.size, 2, 'solo los objetos');
+  assert.equal(rv.get(p1.id)[4], 1, 'p1 aguantó');
+  assert.equal(rv.get(p2.id)[4], 0, 'a p2 lo encontraron');
+  assert.ok(Math.abs(rv.get(p1.id)[1] - sitio1[0]) < 0.02 && Math.abs(rv.get(p1.id)[3] - sitio1[2]) < 0.02);
+  assert.ok(Math.abs(rv.get(p2.id)[1] - sitio2[0]) < 0.02 && Math.abs(rv.get(p2.id)[3] - sitio2[1]) < 0.02);
+  const fin = g.events.find((e) => e.e === EV.ROUND_END) || sim.events.find((e) => e.e === EV.ROUND_END);
+  assert.ok(!fin || Array.isArray(fin.reveal));
+  // Todos vivos, nadie pegado y el que estaba pegado ya se mueve
+  assert.ok([hunter, p1, p2].every((q) => q.alive && q.body));
+  assert.equal(p1.anchored, false);
+  const x0 = p1.body.x, z0 = p1.body.z;
+  steps(sim, 40, new Map([[p1.id, cmd({ mz: 1 })]]));
+  assert.ok(Math.hypot(p1.body.x - x0, p1.body.z - z0) > 0.3, 'se mueve en el fin de ronda');
 });

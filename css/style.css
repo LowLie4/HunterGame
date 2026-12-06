@@ -270,3 +270,6 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--green); }
 #board .row-b.rising .up { visibility: visible; animation: subir .5s ease-out infinite alternate; }
 #board .row-b.rising b { color: var(--green-d, #2e9e5b); }
 @keyframes subir { from { transform: translateY(2px); } to { transform: translateY(-2px); } }
+#end-hint { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); }
+#end-hint svg { width: 1.3em; height: 1.3em; }
+#results-box .results-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }

@@ -102,6 +102,7 @@ function bindMenu() {
     const pr = e.target.closest('[data-practice]');
     if (pr) { audio.init(); audio.play('clic'); startPractice(+pr.dataset.practice); }
     if (e.target.closest('#btn-to-lobby')) goToLobby();
+    if (e.target.closest('#btn-explore')) { audio.play('clic'); exploreEnd(); }
   });
   document.addEventListener('mouseover', (e) => { if (e.target.closest('.btn:not(:disabled)')) audio.play('hover'); });
   $('#btn-resume').onclick = () => { audio.play('clic'); resume(); };
@@ -113,7 +114,10 @@ function bindMenu() {
     resume();
   };
   $('#btn-quit').onclick = () => { audio.play('clic'); quit(); };
-  canvas.addEventListener('click', () => { if (session && !input.locked && input.enabled) { audio.init(); input.lock(); } });
+  canvas.addEventListener('click', () => {
+    if (session && !input.locked && input.enabled) { audio.init(); input.lock(); }
+    else if (session && session.sim.game.phase === PHASE.END && !input.locked) exploreEnd();
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -191,6 +195,9 @@ function cleanupGame() {
   renderer.syncPlayers([], 0, null);
   renderer.showViewModel(false);
   renderer.setOutline(-1);
+  renderer.setReveal(null);
+  revealIds = null;
+  $('#end-hint').classList.add('hidden');
 }
 
 // ---------------------------------------------------------------------------
@@ -384,10 +391,12 @@ function syncPhase() {
     else UI.toast('Eres un OBJETO: ¡escóndete! (E para transformarte)');
     if (!input.locked) setTimeout(() => { if (session && !input.locked && inGame()) UI.toast('Haz clic en la pantalla para mirar con el ratón', 'blue'); }, 1500);
   }
+  if (P.phaseIsPlaying(ph)) { renderer.setReveal(null); revealIds = null; }
   if (ph === PHASE.END) {
     input.enabled = false;
     lobbyAsked = false;
     input.unlock();   // ratón libre para poder pulsar «Ir a la sala»
+    applyReveal();
     closeChat();
     if (!session.paused) UI.show(null);
     $('#hud').classList.remove('hidden');
@@ -482,9 +491,13 @@ function closeChat() {
 // ---------------------------------------------------------------------------
 const pendingActs = [];
 function onAction(a) {
-  if (a === 'unlocked') { closeChat(); if (session && !session.paused && inGame()) pause(); return; }
+  if (a === 'unlocked') { closeChat(); if (session && !session.paused && inGame()) pause(); else showEndTable(); return; }
   if (a === 'locked') { if (session && session.paused) { UI.show(null); session.paused = false; input.enabled = inGame(); } return; }
-  if (a === 'pause' || a === 'escape') { if (session && !session.paused && inGame()) { input.unlock(); pause(); } return; }
+  if (a === 'pause' || a === 'escape') {
+    if (session && !session.paused && inGame()) { input.unlock(); pause(); }
+    else if (session && session.sim.game.phase === PHASE.END) { input.unlock(); showEndTable(); }
+    return;
+  }
   if (a === 'scores') { if (session && !session.paused) showScores(true); return; }
   if (a === 'scoresUp') { showScores(false); return; }
   if (!session || session.paused || !input.enabled) return;
@@ -683,7 +696,8 @@ function draw(dt) {
     movementNoise(p, pos);
   }
   const spec = spectating(me);
-  renderer.syncPlayers(states, me ? me.team : 0, me && me.team === TEAM.HUNTER && !spec ? me.id : null);
+  const xray = sim.game.phase === PHASE.END ? revealIds : null;
+  renderer.syncPlayers(states, me ? me.team : 0, me && me.team === TEAM.HUNTER && !spec ? me.id : null, xray);
 
   aimIdx = -1;
   let focusY = 0;
@@ -791,6 +805,7 @@ function handleEvents(evs) {
         if (e.id === myId) UI.toast(session.practice ? '¡Te han encontrado!' : '¡Te han encontrado! Ahora miras a los demás', 'red');
         break;
       }
+      case EV.ROUND_END: if (session.sim.game.phase === PHASE.END) applyReveal(); break;
       case EV.HUNTER_DOWN:
         UI.feed(`<b>${nameOf(e.id)}</b> se ha quedado sin pintura (disparó a muebles)`);
         audio.play('cazador_fuera', { pos: e.id === myId ? null : playerPos(sim, e.id) });
@@ -898,7 +913,35 @@ function showResults() {
 // un invitado pide volver y se vuelve en cuanto lo han pedido todos.
 let lobbyAsked = false;
 function lobbyButton() {
-  return `<div class="results-actions"><button class="btn big green" id="btn-to-lobby">${ICON('door')}<span id="btn-to-lobby-txt">Ir a la sala</span></button></div>`;
+  return `<div class="results-actions"><button class="btn big blue" id="btn-explore">${ICON('eye')}<span>Ver dónde estaban</span></button>` +
+    `<button class="btn big green" id="btn-to-lobby">${ICON('door')}<span id="btn-to-lobby-txt">Ir a la sala</span></button></div>`;
+}
+
+// Fin de ronda: marcas de dónde estaba cada objeto y siluetas que se ven a través de las paredes
+let revealIds = null;
+function applyReveal() {
+  const g = session.sim.game;
+  const list = g.lastReveal || [];
+  const name = (id) => g.players.get(id)?.name || '?';
+  renderer.setReveal(list.map(([id, x, y, z, alive]) => ({ id, x, y, z, alive: !!alive, name: name(id) })));
+  revealIds = new Set(list.filter((r) => r[4]).map((r) => r[0]));
+}
+
+// Fin de ronda: se cierra la tabla y se puede andar por el mapa para ver dónde estaba cada uno.
+// Esc vuelve a la tabla (con el botón «Ir a la sala»).
+function exploreEnd() {
+  if (!session || session.sim.game.phase !== PHASE.END) return;
+  $('#results').classList.add('hidden');
+  $('#end-hint').classList.remove('hidden');
+  input.enabled = true;
+  input.lock();
+}
+
+function showEndTable() {
+  if (!session || session.sim.game.phase !== PHASE.END) return;
+  input.enabled = false;
+  $('#end-hint').classList.add('hidden');
+  $('#results').classList.remove('hidden');
 }
 
 function goToLobby() {
@@ -955,7 +998,10 @@ function updateHud(sim, me, spec, specName) {
   else { boardShown.clear(); boardRefresh = 0; }
   if (settings.fps) UI.setText('#debug', `${fpsMeter.fps} FPS · ${renderer.drawCalls} llamadas · ${(renderer.triangles / 1000).toFixed(0)}k triángulos`);
   if (scoresOpen) { scoresTimer -= 1 / 60; if (scoresTimer <= 0) { scoresTimer = 0.25; renderScores(); } }
-  if (g.phase === PHASE.END) { UI.setText('#results-next', `Volvéis a la sala en ${Math.ceil(g.timer)} s`); updateLobbyButton(g); }
+  if (g.phase === PHASE.END) {
+    UI.setText('#results-next', `Volvéis a la sala en ${Math.ceil(g.timer)} s`); updateLobbyButton(g);
+    UI.setHTML('#end-hint', `${ICON('eye')}<span>Mira dónde estaba cada uno · <b>Esc</b> para ver los puntos · sala en ${Math.ceil(g.timer)} s</span>`);
+  }
   UI.toggle('#spectate', 'hidden', !spec || g.phase === PHASE.END);
   if (spec) UI.setHTML('#spectate', specName ? `${ICON('eye')}<span>Mirando a <b>${UI.esc(specName)}</b> · clic para cambiar</span>` : `${ICON('eye')}<span>Mirando la partida</span>`);
   UI.setText('#hud-phase', session.practice ? 'Práctica' : PHASE_NAMES[g.phase]);

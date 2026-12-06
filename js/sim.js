@@ -144,6 +144,20 @@ function spawnAll(sim) {
   for (const p of sim.game.players.values()) if (p.team === TEAM.NONE || !p.connected) p.body = null;
 }
 
+// Al acabar la ronda: los eliminados reaparecen en su salida y los objetos se despegan del suelo
+function freeAll(sim) {
+  const counts = { [TEAM.HUNTER]: 0, [TEAM.PROP]: 0 };
+  for (const p of sim.game.players.values()) {
+    if (!p.connected || p.team === TEAM.NONE) continue;
+    p.anchored = false;
+    if (p.alive && p.body) continue;
+    p.alive = true;
+    p.hp = p.maxHp;
+    p.deadTime = 0;
+    spawnPlayer(sim, p, counts[p.team]++);
+  }
+}
+
 export function spawnPlayer(sim, p, n = 0) {
   const list = p.team === TEAM.HUNTER ? sim.map.spawns.hunter : sim.map.spawns.prop;
   const [x, y, z] = list[n % list.length];
@@ -192,6 +206,11 @@ export function step(sim, inputs) {
     const blocked = live.some((p) => p.alive && p.body && Math.abs(p.body.x - pr.x) < 1.2 && Math.abs(p.body.z - pr.z) < 1.2 && Math.abs(p.body.y - pr.y) < 1.5);
     if (!blocked) showProp(sim, idx);
   }
+
+  // Fin de ronda: todos pueden moverse (los eliminados vuelven a aparecer y nadie sigue pegado al suelo)
+  if (g.phase === PHASE.END && !g.practice) {
+    if (!sim.endFreed) { sim.endFreed = true; freeAll(sim); }
+  } else sim.endFreed = false;
 
   // Práctica: el cazador que se queda sin vida vuelve a aparecer
   if (g.practice) {

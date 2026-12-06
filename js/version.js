@@ -1,8 +1,18 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.5.2';
+export const VERSION = '0.6.0';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.6.0',
+    date: '2026-12-06',
+    title: 'Al acabar la ronda: ver dónde estaba cada uno',
+    items: [
+      'Cuando se acaba el tiempo o ya no quedan cazadores, todos pueden moverse por el mapa (los eliminados vuelven a aparecer).',
+      'En el sitio donde estaba cada objeto sale una marca con su nombre que se ve a través de las paredes: amarilla si aguantó hasta el final y roja donde lo encontraron. Los que aguantaron también se ven resaltados aunque haya paredes en medio.',
+      'En la tabla de puntos hay un botón «Ver dónde estaban» (o haz clic en el juego) para cerrarla y andar por el mapa. Esc vuelve a abrir la tabla.',
+    ],
+  },
   {
     version: '0.5.2',
     date: '2026-12-05',

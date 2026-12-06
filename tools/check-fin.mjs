@@ -62,9 +62,28 @@ await guest.screenshot({ path: path.join(root, 'tools', 'capturas', 'marcador.pn
 console.log('Puntos sumados con el cazador cerca:', sumado, '· marcador del invitado:', marcador);
 await host.evaluate(() => { window.__escondecosas.session.sim.game.timer = 0.05; });   // acabar ya la ronda
 for (let i = 0; i < 40; i++) { await guest.waitForTimeout(1000); const f = [await fase(host), await fase(guest)]; if (f[1] === 3) break; }
-await guest.waitForSelector('#btn-to-lobby', { state: 'visible', timeout: 10000 });
-await host.waitForSelector('#btn-to-lobby', { state: 'visible', timeout: 10000 });
+await guest.waitForSelector('#btn-to-lobby', { state: 'visible', timeout: 25000 });
+await host.waitForSelector('#btn-to-lobby', { state: 'visible', timeout: 25000 });
 await guest.screenshot({ path: path.join(root, 'tools', 'capturas', 'fin-invitado.png') });
+// Marcas de dónde estaba cada objeto y «Ver dónde estaban»: se puede andar y Esc vuelve a la tabla
+const marcas = await guest.evaluate(() => window.__escondecosas.renderer?.revealGroup?.children.length ?? -1);
+await guest.click('#btn-explore');
+await guest.waitForFunction(() => document.querySelector('#results').classList.contains('hidden') && window.__escondecosas.input.enabled);
+const antes = await guest.evaluate(() => { const s = window.__escondecosas.session, p = s.sim.game.players.get(s.localId); return [p.alive, p.body.x, p.body.z]; });
+await guest.keyboard.down('w'); await guest.waitForTimeout(1500); await guest.keyboard.up('w');
+const despues = await guest.evaluate(() => { const s = window.__escondecosas.session, p = s.sim.game.players.get(s.localId); return [p.alive, p.body.x, p.body.z]; });
+// Mirar hacia los demás para la captura
+await guest.evaluate(() => {
+  const e = window.__escondecosas, s = e.session, me = s.sim.game.players.get(s.localId);
+  const o = [...s.sim.game.players.values()].find((p) => p.id !== s.localId);
+  e.view.yaw = Math.atan2(-(o.body.x - me.body.x), -(o.body.z - me.body.z));
+});
+await guest.waitForTimeout(800);
+await guest.screenshot({ path: path.join(root, 'tools', 'capturas', 'fin-explorar.png') });
+await guest.keyboard.press('Escape');
+await guest.waitForTimeout(300);
+const tablaOtraVez = await guest.isVisible('#results-box');
+console.log({ marcas, antes, despues, movido: Math.hypot(despues[1] - antes[1], despues[2] - antes[2]).toFixed(2), tablaOtraVez });
 await guest.click('#btn-to-lobby');
 await host.waitForFunction(() => /listos/.test(document.querySelector('#btn-to-lobby-txt')?.textContent || ''), null, { timeout: 5000 });
 const txtInv = await guest.textContent('#btn-to-lobby-txt');

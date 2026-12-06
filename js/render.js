@@ -636,6 +636,7 @@ transformed.xz += vec2(0.7, 0.4) * sway * transformed.y * 0.35;`);
   }
 
   clearMap() {
+    this.setReveal(null);
     if (!this.mapGroup) return;
     this.scene.remove(this.mapGroup);
     this.mapGroup.traverse((o) => {
@@ -693,7 +694,8 @@ transformed.xz += vec2(0.7, 0.4) * sway * transformed.y * 0.35;`);
   // -------------------------------------------------------------------------
   // states: [{ id, team (1 cazador, 2 objeto), alive, x,y,z, yaw, bodyYaw, ptype, tint, color, hat, local }]
   // viewerTeam: equipo de quien mira (para enseñar los ojos solo a los compañeros)
-  syncPlayers(states, viewerTeam, firstPersonId) {
+  // xray: ids de jugadores que se dibujan también a través de las paredes (fin de ronda)
+  syncPlayers(states, viewerTeam, firstPersonId, xray = null) {
     const seen = new Set();
     let nb = 0;
     for (const s of states) {
@@ -705,6 +707,13 @@ transformed.xz += vec2(0.7, 0.4) * sway * transformed.y * 0.35;`);
       if (!visible) continue;
       const key = s.team === 1 ? `h${s.color}:${s.hat}` : `p${s.ptype}:${s.tint}`;
       if (key !== r.key) this._rebuildPlayer(r, s, key);
+      const ghost = !!(xray && xray.has(s.id));
+      if (ghost && !r.ghost) {
+        r.ghost = new THREE.Mesh(r.mesh.geometry, this._ghostMat());
+        r.ghost.renderOrder = 19;
+        r.mesh.add(r.ghost);
+      }
+      if (r.ghost) r.ghost.visible = ghost;
       if (r.eyes) r.eyes.visible = viewerTeam === 2;
       r.root.position.set(s.x, s.y, s.z);
       const sp = Math.min(1, (s.speed || 0) / 4);
@@ -743,6 +752,7 @@ transformed.xz += vec2(0.7, 0.4) * sway * transformed.y * 0.35;`);
   _rebuildPlayer(r, s, key) {
     r.root.clear();
     r.key = key;
+    r.ghost = null;
     r.eyes = null;
     r.hEyes = null;
     if (s.team === 1) {
@@ -954,7 +964,77 @@ transformed.xz += vec2(0.7, 0.4) * sway * transformed.y * 0.35;`);
     });
   }
 
+  // Silueta amarilla que se ve a través de todo (para los rayos X del fin de ronda)
+  _ghostMat() {
+    if (!this.ghostMat) this.ghostMat = new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.5, depthTest: false, depthWrite: false });
+    return this.ghostMat;
+  }
+
+  // Fin de ronda: una marca con el nombre en el sitio donde estaba cada objeto, visible a través de las paredes.
+  // items: [{ x, y, z, name, alive }] (alive: aguantó hasta el final; si no, es donde lo encontraron)
+  setReveal(items) {
+    if (this.revealGroup) {
+      this.scene.remove(this.revealGroup);
+      this.revealGroup.traverse((o) => { if (o.material && o.material.map) o.material.map.dispose(); if (o.isSprite) o.material.dispose(); });
+      this.revealGroup = null;
+    }
+    if (!items || !items.length) return;
+    const g = new THREE.Group();
+    if (!this.revealGeo) {
+      const cone = new THREE.ConeGeometry(0.2, 0.42, 12); cone.rotateX(Math.PI); cone.translate(0, 0.21, 0);
+      const ball = new THREE.SphereGeometry(0.2, 14, 10); ball.translate(0, 0.5, 0);
+      const ring = new THREE.RingGeometry(0.32, 0.46, 24); ring.rotateX(-Math.PI / 2);
+      this.revealGeo = { pin: mergeGeometries([cone, ball]), ring };
+      this.revealMats = {
+        alive: new THREE.MeshBasicMaterial({ color: '#ffd23f', depthTest: false, depthWrite: false, transparent: true }),
+        found: new THREE.MeshBasicMaterial({ color: '#ff6b6b', depthTest: false, depthWrite: false, transparent: true, opacity: 0.85 }),
+      };
+    }
+    for (const it of items) {
+      const mat = it.alive ? this.revealMats.alive : this.revealMats.found;
+      const m = new THREE.Group();
+      m.position.set(it.x, it.y, it.z);
+      const ring = new THREE.Mesh(this.revealGeo.ring, mat); ring.position.y = 0.03; ring.renderOrder = 20;
+      const pin = new THREE.Mesh(this.revealGeo.pin, mat); pin.position.y = 1.2; pin.renderOrder = 21;
+      const label = this._label(it.name, it.alive ? '¡Aguantó aquí!' : 'Lo encontraron aquí', it.alive ? '#ffd23f' : '#ff9a9a');
+      label.position.y = 2.0; label.renderOrder = 22;
+      m.add(ring, pin, label);
+      m.userData.pin = pin; m.userData.label = label; m.userData.phase = g.children.length * 0.7;
+      g.add(m);
+    }
+    this.revealGroup = g;
+    this.scene.add(g);
+  }
+
+  // Cartelito con nombre (sprite con textura de canvas) que se ve siempre
+  _label(name, sub, color) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 160;
+    const x = c.getContext('2d');
+    x.fillStyle = 'rgba(51,41,43,0.88)';
+    x.beginPath(); x.roundRect(8, 8, 496, 144, 40); x.fill();
+    x.lineWidth = 8; x.strokeStyle = color; x.stroke();
+    x.textAlign = 'center'; x.fillStyle = '#ffffff';
+    x.font = '900 58px system-ui, sans-serif';
+    x.fillText(String(name).slice(0, 16), 256, 76);
+    x.fillStyle = color; x.font = '800 36px system-ui, sans-serif';
+    x.fillText(sub, 256, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true }));
+    sp.scale.set(1.9, 0.6, 1);
+    return sp;
+  }
+
   _updateEffects(dt) {
+    // Marcas del fin de ronda: botan un poco
+    if (this.revealGroup) {
+      for (const m of this.revealGroup.children) {
+        const b = Math.sin(this.time * 3 + m.userData.phase) * 0.1;
+        m.userData.pin.position.y = 1.2 + b;
+        m.userData.label.position.y = 2.0 + b;
+      }
+    }
     // Partículas
     const list = this.partList;
     let n = 0;

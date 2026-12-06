@@ -322,7 +322,7 @@ export class GuestRoom {
 
     for (const e of s.events) {
       if (e.e === EV.HIDE_PROP || e.e === EV.SHOW_PROP) continue;  // ya se ve por la lista de escondidos
-      if (e.e === EV.ROUND_END && Array.isArray(e.table)) g.lastRoundTable = e.table;
+      if (e.e === EV.ROUND_END && Array.isArray(e.table)) { g.lastRoundTable = e.table; g.lastReveal = Array.isArray(e.reveal) ? e.reveal : []; }
       this.inbox.push(e);
     }
   }

@@ -244,6 +244,7 @@ test('el fin de ronda llega con su tabla y se vuelve a la sala', async () => {
   assert.ok(fin, 'llega el fin de ronda');
   assert.equal(fin.table.length, 2);
   assert.equal(s.guests[0].sim.game.lastRoundTable.length, 2);
+  assert.equal(s.guests[0].sim.game.lastReveal.length, 1, 'llega dónde estaba el objeto');
   assert.equal(s.guests[0].sim.game.phase, PHASE.LOBBY);
   assert.ok(s.host.canStart(), 'se puede empezar otra');
 });
