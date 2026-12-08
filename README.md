@@ -28,7 +28,8 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
     (`…#sala=CÓDIGO`). Los demás pulsan **Unirse con código** y lo escriben.
   - En la sala de espera se ve quién está, se puede chatear, y el anfitrión elige el mapa y la duración
     de la caza (3, 3:30 o 4 min) y pulsa **Empezar ronda** (hacen falta al menos 2 jugadores).
-  - Cada ronda: 30 s de escondite (los cazadores no ven nada), la caza, radar en el último minuto y la
+  - Cada ronda: 30 s de escondite (los cazadores no ven nada), la caza, radar en el último minuto (cada 20 s
+    marca en rojo una zona de unos 7 m de radio donde está cada objeto, sin decir en qué punto) y la
     tabla de la ronda. Después se vuelve a la sala con los puntos acumulados. Aproximadamente 1 cazador
     por cada 2-3 objetos, rotando para que todos lo sean.
   - Si te eliminan, o entras con la ronda empezada, miras la partida desde otro jugador (clic para cambiar).

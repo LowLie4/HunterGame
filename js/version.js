@@ -1,8 +1,16 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.6.0';
+export const VERSION = '0.6.1';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.6.1',
+    date: '2026-12-08',
+    title: 'Radar con zonas más amplias',
+    items: [
+      'Las zonas rojas del radar del último minuto son mucho más grandes (unos 7 m de radio en vez de 1,6 m) y el objeto puede estar en cualquier punto de la zona, no casi siempre en el centro. Ya no señalan directamente dónde está.',
+    ],
+  },
   {
     version: '0.6.0',
     date: '2026-12-06',

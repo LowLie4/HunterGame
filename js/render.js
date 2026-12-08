@@ -954,10 +954,11 @@ transformed.xz += vec2(0.7, 0.4) * sway * transformed.y * 0.35;`);
     }
   }
 
-  radar(pts) {
-    for (const r of this.radarMarks) this.scene.remove(r.m);
+  // Zonas rojas del radar: el objeto está en algún sitio dentro del círculo (radio = error del radar)
+  radar(pts, radius = 7) {
+    for (const r of this.radarMarks) if (!r.dead) { this.scene.remove(r.m); r.m.geometry.dispose(); }
     this.radarMarks = pts.map((p) => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 4, 20, 1, true), this.radarMat);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 4, 40, 1, true), this.radarMat);
       m.position.set(p[0], p[1] + 2, p[2]);
       this.scene.add(m);
       return { m, t: 0 };
@@ -1065,7 +1066,7 @@ transformed.xz += vec2(0.7, 0.4) * sway * transformed.y * 0.35;`);
       r.t += dt;
       const s = 1 + Math.sin(r.t * 6) * 0.08;
       r.m.scale.set(s, 1, s);
-      if (r.t > 4.5) { this.scene.remove(r.m); r.dead = true; }
+      if (r.t > 4.5) { this.scene.remove(r.m); r.m.geometry.dispose(); r.dead = true; }
     }
     this.radarMarks = this.radarMarks.filter((r) => !r.dead);
     this.recoil = Math.max(0, this.recoil - dt * 8);

@@ -155,6 +155,10 @@ test('radar en el último minuto, cada 20 s', () => {
   assert.ok(radars.length === 3, 'pulsos: ' + radars.length);
   assert.equal(radars[0].pts.length, 2);
   for (const [x, , z] of radars[0].pts) assert.ok(Math.hypot(x - 1, z - 2) <= g.rules.radarJitter + 1e-9);
+  // La zona es amplia: el error medio de la marca es de varios metros (no señala al objeto)
+  const errs = radars.flatMap((r) => r.pts.map(([x, , z]) => Math.hypot(x - 1, z - 2)));
+  assert.ok(g.rules.radarJitter >= 6);
+  assert.ok(errs.some((d) => d > 2), 'errores: ' + errs.map((d) => d.toFixed(1)).join(', '));
 });
 
 test('puntos por ronda y tabla acumulada', () => {

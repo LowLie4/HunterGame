@@ -839,7 +839,7 @@ function handleEvents(evs) {
         break;
       }
       case EV.RADAR:
-        if (me && me.team === TEAM.HUNTER) { renderer.radar(e.pts); audio.play('radar'); UI.toast('¡Radar! Zonas marcadas en rojo', 'red'); }
+        if (me && me.team === TEAM.HUNTER) { renderer.radar(e.pts, session.sim.game.rules.radarJitter + 0.4); audio.play('radar'); UI.toast('¡Radar! Zonas marcadas en rojo', 'red'); }
         break;
       case EV.HIDE_PROP: renderer.setPropHidden(e.i, true); renderHidden.add(e.i); break;
       case EV.SHOW_PROP: renderer.setPropHidden(e.i, false); renderHidden.delete(e.i); break;

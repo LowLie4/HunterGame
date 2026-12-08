@@ -26,7 +26,7 @@ export const RULES = {
   whistleGap: 0.12,       // silbar a mano no tiene espera (solo 0,12 s para no saturar el sonido)
   radarWindow: 60,        // último minuto
   radarEvery: 20,
-  radarJitter: 3.5,       // metros de error de la marca del radar
+  radarJitter: 7,         // metros de error de la marca del radar (la zona roja se dibuja con este radio)
   disguiseCooldown: 0.8,
   grenadesPerRound: 1,
   scoreKill: 100,
@@ -320,7 +320,8 @@ function radar(g) {
   const pts = [];
   for (const p of alivePlayers(g, TEAM.PROP)) {
     if (!p.body) continue;
-    const a = g.rng() * Math.PI * 2, r = g.rng() * g.rules.radarJitter;
+    // Punto al azar repartido por igual en todo el círculo (si no, el centro delataría al objeto)
+    const a = g.rng() * Math.PI * 2, r = Math.sqrt(g.rng()) * g.rules.radarJitter;
     pts.push([p.body.x + Math.cos(a) * r, p.body.y, p.body.z + Math.sin(a) * r]);
   }
   emit(g, { e: EV.RADAR, pts });
