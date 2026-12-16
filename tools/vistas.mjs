@@ -1,6 +1,6 @@
 // Herramienta de desarrollo: hace capturas del mapa desde varias cámaras fijas para comparar
 // la calidad gráfica. No forma parte del juego.
-// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas] [mapa: casa|super|jugueteria|colegio|oficina|barco]
+// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas] [mapa: casa|super|jugueteria|colegio|oficina|barco|granja]
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -102,6 +102,17 @@ const ALL_VIEWS = {
     piscina: { pos: [16.5, 6.8 + 2.5, 12.5], look: [30, 6.8, 6], focusY: 7.2 },
     puente: { pos: [39.6, 6.8 + 1.8, 12.6], look: [45.5, 6.8 + 0.8, 5], focusY: 7.2 },
     maquinas: { pos: [11.4, 1.8, 14.8], look: [3, 0.8, 4], focusY: 0.5 },
+  },
+  granja: {
+    entrada: { pos: [30, 4, -7], look: [30, 2, 20] },
+    patio: { pos: [20, 3, 16], look: [40, 2, 28] },
+    granero: { pos: [43, 1.8, 23], look: [30, 1.5, 34], focusY: 0.5 },
+    pajar: { pos: [32.5, 3 + 1.7, 23], look: [27, 3.4, 33], focusY: 3.4 },
+    casa: { pos: [17.3, 1.7, 4.6], look: [9, 0.8, 12], focusY: 0.5 },
+    dormitorio: { pos: [10, 3 + 1.7, 9.6], look: [15, 3.5, 13.5], focusY: 3.4 },
+    azotea: { pos: [7, 6 + 1.8, 13], look: [18, 6, 4], focusY: 6.4 },
+    huerto: { pos: [3, 3, 23], look: [16, 0.5, 36] },
+    corrales: { pos: [46, 3.5, 0], look: [55, 0.5, 20] },
   },
 };
 const VIEWS = ALL_VIEWS[mapId];

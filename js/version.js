@@ -1,8 +1,20 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.7.1';
+export const VERSION = '0.8.0';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.8.0',
+    date: '2026-12-16',
+    title: 'Nuevo mapa: Granja',
+    items: [
+      'Granja casi toda al aire libre, con los cazadores empezando en el camino de la entrada.',
+      'Casa de campo encalada de dos plantas (cocina, salón, dormitorio y cuarto de costura) con escalera hasta la azotea.',
+      'Granero rojo con tejado a dos aguas: cuadras con vacas, tractor, sacos y un pajar en altillo lleno de balas de paja.',
+      'Gallinero con corral, pocilga, corral de ovejas, huerto con espantapájaros y girasoles, maizal en el que uno se puede meter, estanque con juncos, silo, pozo y molino.',
+      '19 objetos nuevos (gallina, vaca, cerdo, oveja, perro, bala y rollo de paja, saco, lechera, cesta de huevos, espantapájaros, abrevadero, farol, rueda de carro, tocón, leña, girasol, horca y caja de zanahorias) y canción propia con aire campestre.',
+    ],
+  },
   {
     version: '0.7.1',
     date: '2026-12-16',

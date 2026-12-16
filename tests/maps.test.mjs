@@ -282,3 +282,33 @@ test('barco: pasarelas, puertas, escaleras entre cubiertas y bordas que no dejan
   // En la piscina se puede meter un objeto (el agua no tiene colisión)
   assert.equal(bodyBlocked(world, createBody(27, L2 + 0.05, 8, 0.3, 0.5)), false, 'piscina');
 });
+
+test('granja: puertas de la casa, granero, gallinero y corrales; escaleras a la azotea y al pajar', () => {
+  const m = getMap('granja');
+  const world = createWorld(mapColliders(m));
+  const L1 = 3.0, L2 = 6.0;
+  const pasos = [
+    [[14.3, 0, 2.0], [0, 1]],        // puerta principal de la casa
+    [[10.6, 0, 15.5], [0, -1]],      // puerta trasera (cocina)
+    [[19.5, 0, 10.0], [-1, 0]],      // puerta lateral (al camino)
+    [[34.4, 0, 19.5], [0, 1], 4],    // portón del granero
+    [[42.2, 0, 39.5], [0, -1]],      // puerta norte del granero
+    [[45.5, 0, 30.2], [-1, 0]],      // puerta este del granero
+    [[53.0, 0, 4.0], [0, 1]],        // gallinero
+    [[53.0, 0, 0.5], [0, 1]],        // corral de las gallinas
+    [[48.5, 0, 23.0], [1, 0]],       // pocilga
+    [[53.0, 0, 40.5], [0, 1]],       // corral de las ovejas
+    [[13.0, 0, 22.5], [0, 1], 3],    // huerto
+    [[22.8, 0, 33.0], [-1, 0]],      // huerto por el lado este
+    [[30.0, 0, -6.0], [0, 1], 20],   // camino de la entrada al patio
+    [[12.6, L1, 12.6], [-1, 0], 1.4],// pasillo → dormitorio
+    [[14.6, L1, 10.0], [0, -1], 1.6],// dormitorio → cuarto de costura
+  ];
+  for (const [p, d, len] of pasos) assert.equal(pasoLibre(world, p, d, len), null, 'paso en ' + p.join(','));
+  for (const [x, y, z] of [[6.8, L1, 11.6], [8.2, L2, 4.6], [33.9, L1, 37.2], [30.5, L1, 28.0]]) {
+    assert.equal(bodyBlocked(world, createBody(x, y + 0.05, z)), false, `bloqueado en ${x},${y},${z}`);
+  }
+  // En el maizal y en el estanque uno se puede meter (no tienen colisión)
+  assert.equal(bodyBlocked(world, createBody(12.0, 0.05, 38.0, 0.25, 0.6)), false, 'maizal');
+  assert.equal(bodyBlocked(world, createBody(33.0, 0.05, 46.0, 0.3, 0.6)), false, 'estanque');
+});

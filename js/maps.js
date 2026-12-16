@@ -7,10 +7,10 @@ import { makeRng, hashString } from './rng.js';
 
 const PI = Math.PI, H = PI / 2;
 // Materiales de fachada: su lado de la pared es el de fuera (lleva contraventanas, no rodapiés)
-const EXTERIOR = new Set(['fachada', 'fachada2', 'tablas_ext']);
+const EXTERIOR = new Set(['fachada', 'fachada2', 'tablas_ext', 'encalado']);
 const RUSTICO = new Set(['madera_vieja']);
 // Materiales sin rodapié ni moldura (chapa, hormigón, fachadas de tienda)
-const DESNUDO = new Set(['chapa', 'chapa_blanca', 'hormigon', 'fachada_tienda', 'ladrillo', 'fachada_oficina', 'casco', 'casco_azul']);
+const DESNUDO = new Set(['chapa', 'chapa_blanca', 'hormigon', 'fachada_tienda', 'ladrillo', 'fachada_oficina', 'casco', 'casco_azul', 'granero']);
 
 // ---------------------------------------------------------------------------
 // Constructor de mapas
@@ -2155,9 +2155,262 @@ function buildBarco() {
 }
 
 // ---------------------------------------------------------------------------
+// MAPA 7: Granja
+// ---------------------------------------------------------------------------
+// Valla de madera recta (tramos de 2 m) con colisión. huecos: [a, b] a lo largo de la valla.
+function fence(b, x0, z0, x1, z1, huecos = []) {
+  const alongX = Math.abs(z1 - z0) < 0.01;
+  const a0 = alongX ? Math.min(x0, x1) : Math.min(z0, z1), a1 = alongX ? Math.max(x0, x1) : Math.max(z0, z1);
+  for (let a = a0; a < a1 - 0.01; a += 2) {
+    const c = Math.min(a + 1, a1 - 1);
+    if (huecos.some(([h0, h1]) => c - 1 < h1 - 0.01 && c + 1 > h0 + 0.01)) continue;   // tramo que pisa un hueco
+    if (alongX) { b.decor('valla_madera', c, 0, z0, 0); invisible(b, c - 1, 0, z0 - 0.08, c + 1, 1.1, z0 + 0.08); }
+    else { b.decor('valla_madera', x0, 0, c, H); invisible(b, x0 - 0.08, 0, c - 1, x0 + 0.08, 1.1, c + 1); }
+  }
+}
+
+// Tejado a dos aguas (solo visual) sobre una caja de paredes [x0, z0, x1, z1] con techo plano en y
+function gableRoof(b, x0, z0, x1, z1, y, h, gable, alero = 0.4) {
+  b.solids.push({ b: [x0 - alero, y + 0.02, z0 - alero, x1 + alero, y + h, z1 + alero], m: 'tejado', col: false, roof: true,
+    gable, under: 'madera_vieja', gx: [x0, x1], gz: [z0, z1] });
+}
+
+function buildGranja() {
+  const b = new MapBuilder('granja');
+  const L0 = 0, L1 = 3.0, L2 = 6.0, C0 = L1 - 0.2, C1 = L2 - 0.2;
+  b.levels = [L0, L1, L2];
+  const OUT = 'encalado', IN0 = 'papel_amarillo', IN1 = 'papel_azul', MV = 'madera_vieja', GR = 'granero';
+  const door = (a, w, y = L0, h = 2.3) => [a, a + w, y, y + h];
+  const win = (a, w, y = L0, s = 0.9, t = 2.2) => [a, a + w, y + s, y + t];
+
+  // ----- Suelos -----
+  const CASA = [6, 4, 18, 14], GRANERO = [26, 22, 44, 38], GALL = [50, 6, 56, 10], HUERTO = [4, 24, 22, 42], CHARCA = [28, 42, 38, 50];
+  const CAMINO = [28, -8, 32, 12], CAMINO2 = [18, 8, 28, 12], PATIO = [18, 12, 48, 22], POCILGA = [50, 20, 58, 28];
+  slab(b, -6, -8, 66, 56, 0, 'cesped', 'tierra', [CASA, GRANERO, GALL, HUERTO, CHARCA, CAMINO, CAMINO2, PATIO, POCILGA]);
+  for (const r of [CAMINO, CAMINO2, PATIO, POCILGA, CHARCA]) slab(b, r[0], r[1], r[2], r[3], 0, 'tierra', 'tierra');
+  slab(b, ...HUERTO, 0, 'surcos', 'tierra');
+  slab(b, ...GRANERO, 0, 'paja', 'tierra');
+  slab(b, ...GALL, 0, 'paja', 'tierra');
+  slab(b, ...CASA, 0, 'baldosa', 'tierra');
+  perimeter(b, -6, -8, 66, 56, 'valla');
+
+  // ----- Casa de campo (dos plantas y azotea) -----
+  slab(b, 5.9, 3.9, 18.1, 14.1, L1, 'parquet', 'yeso', [[6.1, 5.0, 7.5, 10.8]]);
+  slab(b, 5.9, 3.9, 18.1, 14.1, L2, 'baldosa', 'yeso', [[7.5, 5.0, 8.9, 11.0]]);
+  b.wallX(4, 5.9, 18.1, L0, C0, OUT, IN0, [win(7.6, 1.5), win(10.2, 1.6), door(13.6, 1.4)]);
+  b.wallX(14, 5.9, 18.1, L0, C0, IN0, OUT, [door(10.0, 1.2), win(13, 1.4), win(14.8, 1.4)]);
+  b.wallZ(6, 4, 14, L0, C0, OUT, IN0, [win(11.4, 1.4)]);
+  b.wallZ(18, 4, 14, L0, C0, IN0, OUT, [door(9.4, 1.2), win(12, 1.2)]);
+  b.wallX(4, 5.9, 18.1, L1, C1, OUT, IN1, [win(9, 1.6, L1), win(12, 1.6, L1), win(15.4, 1.6, L1)]);
+  b.wallX(14, 5.9, 18.1, L1, C1, IN1, OUT, [win(12, 1.6, L1), win(15.4, 1.6, L1)]);
+  b.wallZ(6, 4, 14, L1, C1, OUT, IN1, [win(11.4, 1.4, L1)]);
+  b.wallZ(18, 4, 14, L1, C1, IN1, OUT, [win(5.6, 1.4, L1), win(10.6, 1.4, L1)]);
+  // Pretil de la azotea
+  b.wallX(4, 5.9, 18.1, L2, L2 + 1.0, OUT, OUT); b.wallX(14, 5.9, 18.1, L2, L2 + 1.0, OUT, OUT);
+  b.wallZ(6, 4.1, 13.9, L2, L2 + 1.0, OUT, OUT); b.wallZ(18, 4.1, 13.9, L2, L2 + 1.0, OUT, OUT);
+  // Zócalo de piedra (cortado en las puertas)
+  for (const [x0, x1] of [[5.8, 13.6], [15.0, 18.2]]) b.box(x0, 0, 3.8, x1, 0.4, 3.9, 'piedra');
+  for (const [x0, x1] of [[5.8, 10.0], [11.2, 18.2]]) b.box(x0, 0, 14.1, x1, 0.4, 14.2, 'piedra');
+  // Tabiques
+  b.wallZ(12.5, 4.1, 8.0, L0, C0, IN0, IN0);
+  b.wallZ(9.2, 4.1, 13.9, L1, C1, IN1, IN1, [door(12.0, 1.2, L1)]);
+  b.wallX(9, 9.3, 17.9, L1, C1, IN1, IN1, [door(14.0, 1.2, L1)]);
+  // Escaleras (dos tramos en el mismo hueco)
+  b.stairs(6.2, 5.0, 'z+', 1.2, L0, L1, 'escalera');
+  b.stairs(7.6, 10.8, 'z-', 1.2, L1, L2, 'escalera');
+  b.rail(7.45, 5.6, 7.45, 11.0, L2); b.rail(8.95, 5.6, 8.95, 11.0, L2); b.rail(7.5, 11.05, 8.9, 11.05, L2);
+  // Porche de la entrada
+  b.box(12.6, 2.55, 2.4, 16.0, 2.7, 3.9, { py: 'tejado', ny: 'tablas', px: 'tablas', nx: 'tablas', pz: 'tablas', nz: 'tablas' });
+  for (const x of [12.7, 15.75]) b.box(x, 0, 2.5, x + 0.15, 2.55, 2.65, 'tablas');
+  // Luces
+  for (const [x, z] of [[10, 9], [15, 6], [15, 11]]) b.decor('lampara_techo', x, C0, z, 0);
+  for (const [x, z] of [[13.5, 11.5], [13.5, 6.5], [7.6, 12.4]]) b.decor('lampara_techo', x, C1, z, 0);
+
+  // Cocina (pared norte)
+  counter(b, 12.4, 13.3, 16.6, 13.9, 0.9, 'mueble', 'encimera');
+  b.wall('horno', 'n', 17.1, 13.9, L0); b.wall('nevera', 'n', 12.0, 13.9, L0);
+  for (const [id, x] of [['tetera', 12.8], ['olla', 13.5], ['tarro', 14.2], ['barra_pan', 14.9], ['botella_leche', 15.6], ['cesta_huevos', 16.2]]) b.prop(id, x, 0.9, 13.6, b.rng() * 0.6 - 0.3);
+  b.prop('sarten', 17.1, 0.925, 13.55, 0.3);
+  const mesa = b.prop('mesa_comedor', 14.6, L0, 10.6);
+  b.chairsAround(mesa, 'silla', 2, false);
+  b.on(mesa, 'frutero', -0.4, 0); b.on(mesa, 'queso', 0.3, 0.1); b.on(mesa, 'jarron', 0.0, -0.2); b.on(mesa, 'caja_huevos', 0.6, -0.2);
+  b.prop('lechera', 17.5, L0, 12.6); b.prop('lechera', 17.5, L0, 12.1);
+  b.prop('cesta_mimbre', 11.4, L0, 13.6);
+  // Salón
+  b.wall('sofa', 'e', 6.0, 17.9, L0);
+  b.prop('mesa_centro', 16.2, L0, 6.0, H);
+  b.prop('libros_pila', 16.2, 0.45, 5.8, 0.4); b.prop('taza', 16.3, 0.45, 6.4);
+  b.prop('mecedora', 13.6, L0, 6.6, H + 0.6);
+  b.wall('reloj_pie', 'o', 7.0, 12.6, L0);
+  b.wall('comoda', 's', 16.4, 4.1, L0);
+  b.prop('tele', 16.1, 0.9, 4.35, 0); b.prop('radio', 16.75, 0.9, 4.4, -0.2);
+  b.prop('gato_peluche', 14.2, L0, 8.6, 0.8);
+  // Rincón de la entrada y la colada
+  b.wall('estanteria', 'n', 8.6, 13.9, L0);
+  b.fillShelf(b.props.length - 1, [{ id: 'radio' }, null, { id: 'tarro' }]);
+  b.wall('lavadora', 's', 9.0, 4.1, L0); b.prop('cesta_ropa', 10.0, L0, 4.5); b.prop('tabla_planchar', 10.4, L0, 6.6, 0.1);
+  b.prop('perchero', 12.0, L0, 4.5); b.prop('paraguero', 11.3, L0, 4.4); b.prop('zapatillas', 8.2, L0, 11.8, 0.4);
+  // Dormitorio
+  const cama = b.wall('cama', 'n', 14.5, 13.9, L1);
+  b.on(cama, 'cojin', 0.2, 0.2, 0.3);
+  for (const x of [13.1, 15.9]) { const m = b.wall('mesilla', 'n', x, 13.9, L1); b.on(m, 'lamparita', 0, 0); }
+  b.wall('armario', 's', 11.0, 9.1, L1); b.wall('comoda', 's', 16.6, 9.1, L1);
+  b.prop('baul', 14.5, L1, 11.0, 0); b.prop('zapatillas', 12.2, L1, 11.6, 0.6);
+  b.prop('jarron', 16.6, L1 + 0.9, 9.35);
+  // Cuarto de costura
+  b.prop('mecedora', 11.0, L1, 6.0, 0.4); b.prop('ovillo', 11.6, L1, 5.0); b.prop('cesta_ropa', 10.0, L1, 4.6);
+  b.wall('baul', 's', 15.0, 4.1, L1); b.prop('maleta', 15.0, L1 + 0.6, 4.4, 0);
+  b.prop('lampara_pie', 17.5, L1, 8.5); b.prop('osito', 16.8, L1, 6.0, 2.4); b.prop('caballito', 13.6, L1, 7.0, 0.7);
+  b.wall('reloj_pared', 'e', 7.0, 17.9, L1 + 1.6);
+  // Azotea
+  b.decor('tendedero', 13.5, L2, 12.0, 0);
+  b.prop('tumbona', 16.8, L2, 7.0, PI); b.prop('sombrilla', 15.4, L2, 6.0);
+  b.prop('mesa_centro', 12.5, L2, 6.5, 0.2); b.prop('silla', 11.4, L2, 6.4, H); b.prop('tetera', 12.4, L2 + 0.45, 6.4);
+  for (const [x, z] of [[6.6, 13.4], [17.4, 13.4], [17.4, 4.6], [10.0, 4.6]]) b.prop('maceta', x, L2, z);
+  b.prop('cesta_ropa', 11.2, L2, 12.8); b.prop('palet', 15.0, L2, 9.8, 0.1); b.prop('caja_madera', 15.0, L2 + 0.14, 9.8, 0.3);
+  b.prop('pajarera', 10.4, L2, 9.0);
+
+  // ----- Granero (doble altura con pajar en altillo) -----
+  const [gx0, gz0, gx1, gz1] = GRANERO, GT = 5.0;
+  b.wallX(gz0, gx0 - 0.1, gx1 + 0.1, L0, GT, GR, MV, [win(27.5, 1.5, L0, 3.6, 4.4), [32, 36.8, 0, 3.6], win(39.5, 1.5, L0, 3.6, 4.4)]);
+  b.wallX(gz1, gx0 - 0.1, gx1 + 0.1, L0, GT, MV, GR, [win(28, 1.5, L0, 3.6, 4.4), [41, 43.4, 0, 3.0]]);
+  b.wallZ(gx0, gz0, gz1, L0, GT, GR, MV, [win(26, 1.4, L0, 3.6, 4.4), win(33, 1.4, L0, 3.6, 4.4)]);
+  b.wallZ(gx1, gz0, gz1, L0, GT, MV, GR, [door(29.5, 1.5, L0, 2.4), win(34.5, 1.4, L0, 1.2, 2.4)]);
+  b.floor(gx0 - 0.1, gz0 - 0.1, gx1 + 0.1, gz1 + 0.1, GT + 0.2, 'tejado', MV);
+  gableRoof(b, gx0 - 0.1, gz0 - 0.1, gx1 + 0.1, gz1 + 0.1, GT + 0.2, 3.6, GR);
+  b.decor('veleta', 35, GT + 0.2 + 3.6, 30, 0);
+  b.decor('hoja_granero', 30.7, 0, 21.7, 0); b.decor('hoja_granero', 38.1, 0, 21.7, 0);
+  // Altillo del pajar y su escalera
+  slab(b, gx0 + 0.1, gz0 + 0.1, 33.0, gz1 - 0.1, L1, 'tablas', MV);
+  slab(b, 33.0, 36.4, 34.9, gz1 - 0.1, L1, 'tablas', MV);
+  b.stairs(40.5, 36.6, 'x-', 1.2, L0, L1, MV);
+  b.rail(33.0, gz0 + 0.1, 33.0, 36.4, L1); b.rail(33.0, 36.4, 34.9, 36.4, L1);
+  for (let k = 0; k < 4; k++) b.box(33.0 + 0.03, 0, 23 + k * 4.2, 33.17, L1 - 0.2, 23.17 + k * 4.2, MV);
+  // Cuadras bajo el altillo
+  for (const z of [26, 30, 34]) b.box(gx0 + 0.1, 0, z - 0.06, 29.5, 1.4, z + 0.06, MV);
+  b.prop('vaca', 27.6, L0, 24.0, H); b.prop('abrevadero', 26.5, L0, 28.0, H);
+  b.prop('bala_paja', 27.2, L0, 29.4, 0.1); b.prop('cubo', 28.6, L0, 27.0);
+  b.prop('vaca', 27.6, L0, 32.0, H); b.prop('lechera', 29.0, L0, 33.4); b.prop('saco', 26.5, L0, 30.8, H);
+  b.prop('bala_paja', 27.2, L0, 37.4, 0); b.prop('bala_paja', 27.2, 0.48, 37.4, 0.1); b.prop('horca', 29.2, L0, 35.0, 0.3);
+  b.prop('farol', 31.5, L0, 37.6);
+  // Nave del granero
+  b.decor('tractor', 39.5, 0, 28.0, PI); invisible(b, 38.7, 0, 26.6, 40.3, 2.45, 29.4, true);
+  for (const [x, z, n] of [[42.8, 23.0, 3], [42.8, 23.5, 2], [41.8, 23.0, 2], [36.0, 33.5, 1]]) {
+    for (let i = 0; i < n; i++) b.prop('bala_paja', x, i * 0.48, z, (b.rng() - 0.5) * 0.1);
+  }
+  b.prop('bala_redonda', 36.8, L0, 26.0, 0.2);
+  for (const [x, z] of [[43.5, 33.0], [43.5, 33.5], [43.2, 34.0]]) b.prop('saco', x, L0, z, -H + (b.rng() - 0.5) * 0.4);
+  b.prop('carretilla', 35.6, L0, 30.8, 0.6); b.prop('rueda_carro', 33.6, L0, 31.5, H);
+  b.prop('bidon', 43.4, L0, 36.0); b.prop('barril', 43.5, L0, 34.9); b.prop('horca', 43.6, L0, 27.0, -H);
+  b.prop('caja_madera', 38.5, L0, 32.6, 0.2); b.prop('caja_madera', 38.5, 0.62, 32.6, -0.1); b.prop('cubo', 37.3, L0, 32.3);
+  // Pajar (arriba)
+  for (const [x, z, n] of [[27.0, 23.0, 2], [28.0, 23.0, 1], [27.0, 26.5, 1], [31.8, 24.2, 2], [27.0, 35.5, 3], [28.0, 35.5, 2]]) {
+    for (let i = 0; i < n; i++) b.prop('bala_paja', x, L1 + i * 0.48, z, (b.rng() - 0.5) * 0.1);
+  }
+  b.prop('bala_redonda', 29.5, L1, 30.0, 0.1); b.prop('bala_redonda', 27.2, L1, 32.0, H);
+  b.prop('saco', 31.6, L1, 34.0, 0.4); b.prop('saco', 32.2, L1, 34.4, -0.3); b.prop('horca', 32.4, L1, 28.0, 0.2);
+  b.prop('baul', 30.4, L1, 37.4, PI); b.prop('farol', 31.2, L1, 26.8); b.prop('cesta_mimbre', 29.0, L1, 24.0);
+  b.prop('gato_peluche', 30.6, L1, 33.0, 2.0);
+  for (const [x, z] of [[29.5, 26], [29.5, 34], [38, 26], [38, 34]]) b.decor('lampara_techo', x, GT + 0.2, z, 0);
+
+  // ----- Gallinero y su corral -----
+  b.wallX(GALL[1], GALL[0] - 0.1, GALL[2] + 0.1, L0, 2.2, GR, MV, [door(52.4, 1.2, L0, 1.9)]);
+  b.wallX(GALL[3], GALL[0] - 0.1, GALL[2] + 0.1, L0, 2.2, MV, GR, [win(54, 0.8, L0, 1.2, 1.7)]);
+  b.wallZ(GALL[0], GALL[1], GALL[3], L0, 2.2, GR, MV);
+  b.wallZ(GALL[2], GALL[1], GALL[3], L0, 2.2, MV, GR, [win(7.6, 0.8, L0, 1.2, 1.7)]);
+  b.floor(GALL[0] - 0.1, GALL[1] - 0.1, GALL[2] + 0.1, GALL[3] + 0.1, 2.35, 'tejado', MV, 0.15);
+  gableRoof(b, GALL[0] - 0.1, GALL[1] - 0.1, GALL[2] + 0.1, GALL[3] + 0.1, 2.35, 1.2, GR, 0.3);
+  bench(b, 50.1, 9.2, 55.9, 9.9, L0, 0.7, MV, MV);
+  for (const x of [50.7, 52.0, 54.0, 55.3]) b.prop(b.rng() < 0.5 ? 'gallina' : 'cesta_huevos', x, 0.7, 9.55, PI + (b.rng() - 0.5));
+  b.prop('saco', 55.4, L0, 6.6, 0.3); b.prop('cubo', 50.6, L0, 6.6);
+  fence(b, 48, 2, 60, 2, [[52, 54]]); fence(b, 48, 2, 48, 14); fence(b, 60, 2, 60, 14); fence(b, 48, 14, 60, 14);
+  for (const [x, z] of [[49.4, 3.6], [51.0, 4.4], [55.0, 3.4], [57.6, 4.8], [58.6, 11.5], [49.2, 12.0], [57.0, 8.0]]) b.prop('gallina', x, L0, z, b.rng() * 6);
+  b.prop('abrevadero', 57.4, L0, 12.8); b.prop('saco', 59.2, L0, 2.8, 0.2);
+
+  // ----- Pocilga -----
+  fence(b, 50, 20, 58, 20); fence(b, 50, 28, 58, 28); fence(b, 58, 20, 58, 28); fence(b, 50, 20, 50, 28, [[22.5, 23.5]]);
+  for (const [x, z, yaw] of [[52.5, 21.6, 0.4], [55.6, 22.4, 2.0], [54.0, 26.0, 4.0], [56.6, 26.6, 1.0]]) b.prop('cerdo', x, L0, z, yaw);
+  b.prop('abrevadero', 54.0, L0, 24.0, 0.1); b.prop('cubo', 51.0, L0, 27.2); b.prop('saco', 57.2, L0, 24.4, 0.5);
+
+  // ----- Corral de las ovejas -----
+  fence(b, 48, 42, 60, 42, [[53.5, 54.5]]); fence(b, 48, 54, 60, 54); fence(b, 48, 42, 48, 54); fence(b, 60, 42, 60, 54);
+  for (const [x, z, yaw] of [[50, 44, 0.3], [52.5, 47, 2.2], [56, 45, 4.1], [58, 49, 1.2], [50.5, 51, 3.0], [54.5, 52, 5.0]]) b.prop('oveja', x, L0, z, yaw);
+  b.prop('bala_redonda', 55.5, L0, 49.5, 0.6); b.prop('abrevadero', 51.0, L0, 47.5, H);
+  b.prop('bala_paja', 58.8, L0, 53.0, H);
+
+  // ----- Huerto (con maizal) -----
+  fence(b, 4, 24, 22, 24, [[12, 14]]); fence(b, 4, 42, 22, 42); fence(b, 4, 24, 4, 42); fence(b, 22, 24, 22, 42, [[32, 34]]);
+  for (let z = 25.6; z < 34; z += 1.4) for (let x = 6; x < 21; x += 2) if (Math.abs(x - 13) > 1.2) b.decor('cultivo', x, 0, z, 0);
+  for (let z = 35.2; z < 41.5; z += 1.3) for (let x = 6; x < 21; x += 1.6) b.decor('maiz', x + (b.rng() - 0.5) * 0.4, 0, z, b.rng() * 6);
+  b.prop('espantapajaros', 13.0, L0, 30.0, 0);
+  for (const [id, x, z] of [['calabaza', 6.6, 26.3], ['calabaza', 8.9, 29.1], ['calabaza', 18.4, 27.7], ['lechuga', 10.6, 25.6], ['lechuga', 16.2, 31.2],
+    ['caja_zanahorias', 17.2, 25.3], ['caja_manzanas', 20.6, 33.6], ['regadera', 13.6, 32.8], ['cubo', 5.0, 33.6], ['sandia', 19.0, 30.2],
+    ['caja_zanahorias', 7.4, 34.0], ['calabaza', 14.8, 38.4], ['regadera', 9.0, 37.6]]) b.prop(id, x, L0, z, b.rng() * 6);
+  b.prop('carretilla', 12.4, L0, 34.2, H + 0.3);
+  for (let x = 5.2; x < 21; x += 1.5) b.prop('girasol', x, L0, 41.4, (b.rng() - 0.5) * 0.4);
+
+  // ----- Estanque -----
+  b.box(CHARCA[0] + 0.3, 0, CHARCA[1] + 0.3, CHARCA[2] - 0.3, 0.22, CHARCA[3] - 0.3, 'estanque', false);
+  for (const [x, z] of [[28.4, 44], [29, 49.4], [33, 42.3], [37.6, 46], [36, 49.7], [31.2, 42.4]]) b.decor('juncos', x, 0, z, b.rng() * 6);
+  b.prop('patito', 27.6, L0, 45.6, 0.4); b.prop('patito', 27.7, L0, 46.1, 0.7); b.prop('patito', 38.4, L0, 44.0, 2.0);
+  b.prop('banco_jardin', 33.0, L0, 40.8, PI); b.prop('tocon', 39.2, L0, 48.0); b.prop('cubo_playa', 38.6, L0, 49.2);
+  b.prop('boya', 39.0, L0, 42.6);
+
+  // ----- Patio, silo, pozo y alrededores -----
+  b.decor('silo', 48.5, 0, 33.0, 0); invisible(b, 46.6, 0, 31.1, 50.4, 8.5, 34.9, true);
+  b.decor('pozo', 22.5, 0, 17.5, 0); invisible(b, 21.75, 0, 16.75, 23.25, 1.0, 18.25, true);
+  b.decor('molino', 2.0, 0, 50.0, 0.6); invisible(b, 0.6, 0, 48.6, 3.4, 8, 51.4, true);
+  b.decor('tractor', 42.0, 0, 15.5, H + 0.3); invisible(b, 40.6, 0, 14.6, 43.4, 2.45, 16.4, true);
+  car(b, 22.5, 4.0, true);
+  for (const [x, z, n] of [[24.5, 20.6, 2], [25.5, 20.6, 1], [45.6, 20.4, 3], [46.6, 20.4, 2], [44.8, 13.0, 1]]) for (let i = 0; i < n; i++) b.prop('bala_paja', x, i * 0.48, z, (b.rng() - 0.5) * 0.15);
+  b.prop('bala_redonda', 36.0, L0, 18.4, 0.3); b.prop('bala_redonda', 38.0, L0, 19.6, -0.4);
+  for (const [x, z] of [[40.0, 21.2], [40.6, 21.3]]) b.prop('lechera', x, L0, z);
+  b.prop('rueda_carro', 25.6, L0, 21.75, 0); b.prop('carretilla', 27.0, L0, 14.6, 1.2);
+  b.prop('perro', 15.0, L0, 1.6, 0.4); b.prop('triciclo', 19.0, L0, 2.4, 0.8); b.prop('bici_infantil', 4.8, L0, 8.0, 0.1);
+  b.prop('lenya', 19.0, L0, 6.4, H); b.prop('tocon', 20.4, L0, 7.6); b.prop('tocon', 3.6, L0, 2.0);
+  b.prop('maceta', 12.2, L0, 3.4); b.prop('maceta', 16.4, L0, 3.4); b.prop('banco_jardin', 9.0, L0, 2.8, 0);
+  b.prop('seta_jardin', 4.4, L0, 12.6); b.prop('pajarera', 4.0, L0, 4.0);
+  b.prop('barril', 45.0, L0, 36.0); b.prop('bidon', 45.0, L0, 37.0); b.prop('palet', 45.4, L0, 24.4, H);
+  b.prop('caja_madera', 45.4, 0.14, 24.0, 0.2);
+  b.prop('abrevadero', 30.0, L0, 19.8, 0.1); b.prop('saco', 33.4, L0, 14.0, 0.6); b.prop('cubo', 34.0, L0, 14.4);
+  b.prop('farol', 19.4, L0, 9.0); b.prop('contenedor', 1.0, L0, -6.6, 0); b.prop('cono_trafico', 33.4, L0, -6.6);
+  b.prop('gallina', 23.6, L0, 13.0, 2.0); b.prop('gallina', 34.6, L0, 16.6, 0.7); b.prop('perro', 31.2, L0, 21.2, PI);
+  b.prop('caja_manzanas', -2.2, L0, 9.6, 0.3); b.prop('cesta_mimbre', -2.6, L0, 13.4); b.prop('banco_jardin', -3.4, L0, 18.0, H);
+  // Frutales y árboles
+  for (const [x, z] of [[-2, 2], [-3, 7], [1.5, 11], [-3.5, 13], [1, 18], [-3, 23], [-2, 30], [1.5, 37], [25, 52], [44, 50], [63, 20], [63, 34], [63, 6]]) b.tree(x, z);
+  for (const [x, z] of [[-4, 42], [8, 52], [16, 52], [63, -4], [22, -5], [40, -5]]) b.tree(x, z, 'pino');
+  for (const z of [-3, 1]) { b.hedge(26, z, true); b.hedge(34, z, true); }
+  for (const [x, z] of [[24, -6.5], [36, -6.5], [5, 2.5], [19.5, 2.4], [40, 40], [24, 40]]) b.decor('flores', x, 0, z, b.rng() * 6);
+  for (const [x, z] of [[-5, 34], [46, 46], [61, 40], [10, 46]]) b.decor('arbusto', x, 0, z, b.rng() * 6);
+  for (const [x, z] of [[27.4, -6.0], [32.6, -6.0], [20, 15], [44, 18]]) b.decor('farola', x, 0, z);
+
+  return {
+    id: 'granja',
+    name: 'Granja',
+    desc: 'Casa de campo con azotea, granero con pajar, gallinero, pocilga, huerto con maizal y estanque.',
+    dark: false,
+    music: 'granja',
+    indoor: [5.8, 3.8, 18.2, 14.2],
+    outside: { ground: '#8fd27e', hill: '#a3dc8c' },
+    sky: { top: '#5fb0f0', bottom: '#fff2d8', fog: '#e4efe0', fogNear: 60, fogFar: 170 },
+    sun: { color: '#fff1d6', intensity: 1.6, ambient: 1.12 },
+    levels: [L0, L1, L2],
+    bounds: { min: [-6, -1, -8], max: [66, 12, 56] },
+    spawns: {
+      hunter: [[27, 0, -5], [30, 0, -5], [33, 0, -5], [30, 0, -2], [30, 0, 1], [36.5, 0, -2.5], [23.5, 0, -2.5]],
+      prop: [[15.4, 0, 8.2], [10, 0, 9.5], [12.5, L1, 10.5], [14, L2, 9], [36, 0, 35.5], [30.5, L1, 28], [53, 0, 7.8], [9, 0, 28],
+        [33, 0, 40], [24, 0, 15], [54, 0, 44.5], [19.5, 0, 39]],
+    },
+    solids: b.solids,
+    props: b.props,
+    deco: b.deco,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Lista de mapas (orden de red: solo crece por el final)
 // ---------------------------------------------------------------------------
-export const MAP_IDS = ['casa', 'super', 'jugueteria', 'colegio', 'oficina', 'barco'];
+export const MAP_IDS = ['casa', 'super', 'jugueteria', 'colegio', 'oficina', 'barco', 'granja'];
 export const MAP_INFO = {
   casa: { name: 'Casa de la abuela', desc: 'Salón, cocina, baño, dormitorio, desván y jardín.', ready: true },
   super: { name: 'Supermercado', desc: 'Pasillos, cajas, almacén con altillo y aparcamiento.', ready: true },
@@ -2165,8 +2418,9 @@ export const MAP_INFO = {
   colegio: { name: 'Colegio', desc: 'Aulas, gimnasio con balconada, comedor, biblioteca, laboratorio y patio.', ready: true },
   oficina: { name: 'Oficina', desc: 'Sala diáfana en L llena de puestos, recepción, archivo, office y azotea.', ready: true },
   barco: { name: 'Barco de crucero', desc: 'Camarotes, comedor, teatro, piscina, puente de mando y muelle.', ready: true },
+  granja: { name: 'Granja', desc: 'Casa de campo, granero con pajar, gallinero, pocilga, huerto y estanque.', ready: true },
 };
-const BUILDERS = { casa: buildCasa, super: buildSuper, jugueteria: buildJugueteria, colegio: buildColegio, oficina: buildOficina, barco: buildBarco };
+const BUILDERS = { casa: buildCasa, super: buildSuper, jugueteria: buildJugueteria, colegio: buildColegio, oficina: buildOficina, barco: buildBarco, granja: buildGranja };
 const cache = new Map();
 
 export function getMap(id) {

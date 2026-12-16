@@ -100,6 +100,7 @@ const MAP_THUMBS = {
   colegio: 'linear-gradient(180deg,#58b4ff 0 40%,#e0664a 40% 70%,#4fae7a 70%)',
   oficina: 'linear-gradient(180deg,#5fb0f0 0 35%,#e9edf0 35% 70%,#9fb0bd 70%)',
   barco: 'linear-gradient(180deg,#4fa8f0 0 30%,#fff8ee 30% 58%,#1f4f8f 58% 70%,#2f9bd6 70%)',
+  granja: 'linear-gradient(180deg,#5fb0f0 0 35%,#c8473f 35% 60%,#f0cf6a 60% 72%,#8fd27e 72%)',
 };
 
 export function buildMaps(container, selected, onPick) {

@@ -8,6 +8,7 @@ const sph = (c, x, y, z, rad, k, r) => ({ s: 'sph', c, p: [x, y, z], d: [rad], k
 const ico = (c, x, y, z, rad, k, r) => ({ s: 'ico', c, p: [x, y, z], d: [rad], k, r });
 const cone = (c, x, y, z, rad, h, n = 12, r) => ({ s: 'cone', c, p: [x, y, z], d: [rad, h], n, r });
 const tor = (c, x, y, z, rad, tube, r, a) => ({ s: 'tor', c, p: [x, y, z], d: [rad, tube], r, a });
+const cap = (c, x, y, z, rad, len, r) => ({ s: 'cap', c, p: [x, y, z], d: [rad, len], r });
 
 export const DECOR = {
   arbol: { ground: true, parts: [
@@ -352,5 +353,95 @@ export const DECOR = {
   telon: { parts: [
     ...Array.from({ length: 12 }, (_, i) => cyl(i % 2 ? '#c0392b' : '#ef4b4b', -2.75 + i * 0.5, 1.5, 0, 0.16, 0.16, 3.0, 8)),
     box('#ffc94a', 0, 3.05, 0.15, 6.2, 0.3, 0.1),
+  ] },
+  // ----- Granja -----
+  // Tractor (mira a +z; origen en el centro de la base)
+  tractor: { ground: true, parts: [
+    rbox('#ef4b4b', 0, 1.0, 0.5, 1.1, 0.7, 1.6, 0.12),
+    rbox('#ef4b4b', 0, 1.25, -0.55, 1.2, 0.9, 1.0, 0.1),
+    box('#9fd8ff', 0, 2.0, -0.55, 1.1, 0.7, 0.9),
+    rbox('#ffffff', 0, 2.42, -0.55, 1.3, 0.08, 1.1, 0.04),
+    ...[[-0.55, 0.45], [0.55, 0.45], [-0.55, -0.45], [0.55, -0.45]].map(([x, z]) => box('#5c6670', x, 2.0, z * 1.1 - 0.55, 0.06, 0.8, 0.06)),
+    cyl('#5c6670', 0.3, 1.8, 1.0, 0.05, 0.05, 0.8, 8),
+    ...[-0.72, 0.72].map((x) => cyl('#33292b', x, 0.75, -0.6, 0.75, 0.75, 0.4, 18, [0, 0, Math.PI / 2])),
+    ...[-0.72, 0.72].map((x) => cyl('#ffd23f', x, 0.75, -0.6, 0.4, 0.4, 0.42, 14, [0, 0, Math.PI / 2])),
+    ...[-0.62, 0.62].map((x) => cyl('#33292b', x, 0.42, 1.05, 0.42, 0.42, 0.3, 16, [0, 0, Math.PI / 2])),
+    ...[-0.62, 0.62].map((x) => cyl('#ffd23f', x, 0.42, 1.05, 0.22, 0.22, 0.32, 12, [0, 0, Math.PI / 2])),
+    ...[-0.35, 0.35].map((x) => { const p = sph('#fff3b0', x, 1.1, 1.31, 0.08); return { ...p, e: 0.5 }; }),
+  ] },
+  // Molino de viento (aspas en el plano XY, mirando a +z)
+  molino: { ground: true, parts: [
+    cyl('#fff8ee', 0, 3.0, 0, 1.1, 1.6, 6.0, 12),
+    cone('#c0392b', 0, 6.7, 0, 1.4, 1.4, 12),
+    box('#8a5126', 0, 1.0, 1.45, 0.9, 2.0, 0.1),
+    box('#9fd8ff', 0, 4.0, 1.2, 0.5, 0.6, 0.1),
+    cyl('#5c6670', 0, 6.0, 1.3, 0.15, 0.15, 0.5, 10, [Math.PI / 2, 0, 0]),
+    ...[0, 1, 2, 3].map((i) => box('#f5e6c8', Math.cos(i * Math.PI / 2 + 0.3) * 2.3, 6.0 + Math.sin(i * Math.PI / 2 + 0.3) * 2.3, 1.6, 0.9, 4.2, 0.05, [0, 0, i * Math.PI / 2 + 0.3 - Math.PI / 2])),
+  ] },
+  // Silo de grano (cilindro con tejado cónico)
+  silo: { ground: true, parts: [
+    cyl('#c9d3dc', 0, 3.5, 0, 2.0, 2.0, 7.0, 20),
+    ...[1.2, 2.6, 4.0, 5.4].map((y) => cyl('#9aa5b1', 0, y, 0, 2.03, 2.03, 0.1, 20)),
+    cone('#ef4b4b', 0, 7.6, 0, 2.15, 1.3, 20),
+    box('#5c6670', 0, 3.5, 2.05, 0.4, 7.0, 0.06),
+  ] },
+  // Pozo de piedra con tejadillo
+  pozo: { ground: true, parts: [
+    cyl('#b8b0a0', 0, 0.4, 0, 0.75, 0.8, 0.8, 14),
+    cyl('#3a5f80', 0, 0.79, 0, 0.6, 0.6, 0.02, 14),
+    ...[-0.7, 0.7].map((x) => box('#8a5126', x, 1.25, 0, 0.1, 1.7, 0.1)),
+    box('#8a5126', 0, 1.6, 0, 1.4, 0.08, 0.08),
+    box('#c0392b', 0, 2.2, 0.35, 1.8, 0.06, 0.9, [0.6, 0, 0]),
+    box('#c0392b', 0, 2.2, -0.35, 1.8, 0.06, 0.9, [-0.6, 0, 0]),
+    cyl('#9aa5b1', 0, 1.2, 0, 0.12, 0.1, 0.2, 10),
+  ] },
+  // Valla de madera de 2 m a lo largo de x
+  valla_madera: { ground: true, parts: [
+    ...[-0.95, 0, 0.95].map((x) => box('#c98f55', x, 0.55, 0, 0.12, 1.1, 0.12)),
+    box('#e0a86a', 0, 0.85, 0.07, 2.0, 0.14, 0.04),
+    box('#e0a86a', 0, 0.45, 0.07, 2.0, 0.14, 0.04),
+  ] },
+  // Hilera de plantas de huerto (2 m a lo largo de x)
+  cultivo: { fine: true, ground: true, parts: [
+    ...[-0.8, -0.4, 0, 0.4, 0.8].flatMap((x, i) => [
+      ico(i % 2 ? '#5cc96b' : '#3fae4f', x, 0.15, 0, 0.17, [1, 0.8, 1]),
+      ico('#7ad66b', x + 0.08, 0.24, 0.05, 0.1),
+    ]),
+  ] },
+  // Matas de maíz altas
+  maiz: { ground: true, parts: [
+    ...[[-0.5, -0.3], [0, 0.2], [0.5, -0.2], [-0.2, 0.45], [0.35, 0.5]].flatMap(([x, z], i) => [
+      cyl('#5cc96b', x, 0.9, z, 0.03, 0.04, 1.8, 5),
+      box('#3fae4f', x + 0.15, 1.0, z, 0.4, 0.04, 0.12, [0, i, 0.5]),
+      box('#3fae4f', x - 0.15, 1.4, z, 0.4, 0.04, 0.12, [0, i + 1, -0.5]),
+      cyl('#ffd23f', x + 0.05, 1.3, z, 0.05, 0.05, 0.25, 6, [0, 0, 0.2]),
+    ]),
+  ] },
+  // Juncos de la orilla del estanque
+  juncos: { fine: true, ground: true, parts: [
+    ...[[-0.2, 0], [0, 0.15], [0.2, -0.1], [0.05, -0.2], [-0.15, 0.2]].flatMap(([x, z], i) => [
+      cyl('#4cbf5a', x, 0.45, z, 0.012, 0.02, 0.9, 4, [0.1 * (i - 2), 0, 0.08 * (2 - i)]),
+      cap('#8a5126', x, 0.85, z, 0.03, 0.12),
+    ]),
+  ] },
+  // Tendedero con ropa (4 m a lo largo de x)
+  tendedero: { fine: true, ground: true, parts: [
+    ...[-2, 2].map((x) => box('#9aa5b1', x, 0.9, 0, 0.06, 1.8, 0.06)),
+    box('#fff8ee', 0, 1.75, 0, 4.0, 0.015, 0.015),
+    ...[[-1.3, '#ef4b4b'], [-0.6, '#4a9df8'], [0.2, '#ffffff'], [0.9, '#ffd23f'], [1.5, '#5cc96b']].map(([x, c]) => box(c, x, 1.48, 0, 0.5, 0.55, 0.02)),
+  ] },
+  // Veleta con gallo
+  veleta: { parts: [
+    cyl('#5c6670', 0, 0.6, 0, 0.025, 0.025, 1.2, 6),
+    box('#5c6670', 0, 0.7, 0, 0.6, 0.02, 0.02), box('#5c6670', 0, 0.7, 0, 0.02, 0.02, 0.6),
+    sph('#33292b', 0, 1.25, 0, 0.12, [1.4, 1, 0.3]),
+    cone('#33292b', -0.22, 1.32, 0, 0.12, 0.2, 4, [0, 0, 0.8]),
+  ] },
+  // Puerta grande del granero, abierta (hoja en X, mira a +z)
+  hoja_granero: { parts: [
+    box('#c0392b', 0, 1.8, 0, 2.4, 3.6, 0.08),
+    box('#fff8ee', 0, 1.8, 0.05, 2.3, 0.12, 0.02, [0, 0, 0.98]),
+    box('#fff8ee', 0, 1.8, 0.05, 2.3, 0.12, 0.02, [0, 0, -0.98]),
+    box('#fff8ee', 0, 3.55, 0.05, 2.4, 0.12, 0.02), box('#fff8ee', 0, 0.06, 0.05, 2.4, 0.12, 0.02),
   ] },
 };

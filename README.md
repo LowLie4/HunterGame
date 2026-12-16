@@ -3,8 +3,8 @@
 Juego de escondite en 3D para el navegador: un equipo se disfraza de objetos del escenario y el otro
 tiene que encontrarlos. Estilo de juguete *low-poly*, todo el arte y el sonido se generan por código.
 
-> Estado: **fase 6 (seis mapas)**. Modo de práctica y salas multijugador con código en la Casa de la abuela,
-> el Supermercado, la Juguetería de noche, el Colegio, la Oficina y el Barco de crucero.
+> Estado: **fase 7 (siete mapas)**. Modo de práctica y salas multijugador con código en la Casa de la abuela,
+> el Supermercado, la Juguetería de noche, el Colegio, la Oficina, el Barco de crucero y la Granja.
 
 ## Cómo jugar
 
@@ -123,6 +123,10 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
    teatro con escenario; arriba la cubierta de sol con piscina (el agua no frena, se puede uno meter dentro),
    tumbonas, bar, chimenea y puente de mando con timón. Se sube por la escalera principal, la de servicio, la de
    popa y la pasarela de embarque; también se entra por la pasarela de carga. Las bordas no dejan caer al mar.
+7. **Granja**: casi todo al aire libre. Casa de campo encalada de dos plantas con cocina, salón, dormitorio,
+   cuarto de costura y azotea con tendedero; granero rojo de doble altura con cuadras, tractor y un pajar en
+   altillo lleno de balas de paja; gallinero con su corral, pocilga, corral de ovejas, huerto con espantapájaros,
+   girasoles y un maizal (se puede uno meter entre el maíz), estanque, silo, pozo y molino.
 
 Cada mapa tiene su propia música (generada con Web Audio) y más de 40 tipos de objetos en los que transformarse.
 
@@ -234,7 +238,7 @@ Para probarlo a mano en un mismo ordenador sin internet, abre dos pestañas con 
 dirección (por ejemplo <http://localhost:8000/?red=local>), crea la sala en una y únete en la otra.
 
 Capturas de un mapa desde cámaras fijas para comparar la calidad gráfica (`baja`, `media` o `alta`;
-el tercer argumento es el mapa: `casa`, `super`, `jugueteria`, `colegio`, `oficina` o `barco`):
+el tercer argumento es el mapa: `casa`, `super`, `jugueteria`, `colegio`, `oficina`, `barco` o `granja`):
 
 ```bash
 node tools/vistas.mjs alta tools/capturas/vistas super

@@ -1770,10 +1770,164 @@ export const PROPS = [
     rbox(C.maderaClara, 0, 0.5, -0.98, 0.96, 0.56, 0.06, 0.03),
     rbox(C.amarillo, 0.2, 0.52, 0.5, 0.22, 0.06, 0.16, 0.02),
   ], { mat: 'tela', tints: ['#ffffff', '#ffe0e0', '#e0ffe0', '#fff0c0'], maps: ['barco'] }),
+  // ----- Granja -----
+  // 214
+  def('gallina', 'Gallina', [0.3, 0.42, 0.42], [
+    sph(C.blanco, 0, 0.18, 0, 0.14, [1, 0.9, 1.3]),
+    sph(C.blanco, 0, 0.32, 0.12, 0.08),
+    cone(C.naranja, 0, 0.32, 0.21, 0.025, 0.06, 6, [H, 0, 0]),
+    box(C.rojo, 0, 0.41, 0.12, 0.02, 0.05, 0.07),
+    sph(C.rojo, 0, 0.27, 0.17, 0.02),
+    cone(C.blanco, 0, 0.26, -0.17, 0.08, 0.14, 6, [-1.0, 0, 0]),
+    ...[-0.05, 0.05].map((x) => box(C.naranja, x, 0.03, 0, 0.02, 0.06, 0.02)),
+  ], { mat: 'tela', tints: ['#ffffff', '#ffd9a8', '#c98f55', '#5c4a3c'], maps: ['granja'] }),
+  // 215
+  def('vaca', 'Vaca', [0.9, 1.45, 1.9], [
+    rbox(C.blanco, 0, 0.92, -0.05, 0.86, 0.66, 1.4, 0.2),
+    ...[[-0.25, 0.95, 0.2], [0.2, 1.05, -0.35], [0.3, 0.85, 0.3]].map(([x, y, z]) => sph(C.negro, x * 1.45, y, z, 0.18, [0.2, 1, 1])),
+    rbox(C.blanco, 0, 1.15, 0.75, 0.42, 0.42, 0.44, 0.12),
+    rbox(C.rosa, 0, 1.05, 0.98, 0.36, 0.2, 0.08, 0.06),
+    ...[-0.24, 0.24].map((x) => cone(C.crema, x, 1.42, 0.7, 0.04, 0.12, 6)),
+    ...[-0.12, 0.12].map((x) => sph(C.negro, x, 1.22, 0.97, 0.03)),
+    ...[[-0.3, -0.55], [0.3, -0.55], [-0.3, 0.45], [0.3, 0.45]].map(([x, z]) => box(C.blanco, x, 0.3, z, 0.16, 0.6, 0.16)),
+    sph(C.rosa, 0, 0.56, -0.35, 0.12),
+    cyl(C.blanco, 0, 0.8, -0.78, 0.02, 0.02, 0.5, 6, [0.3, 0, 0]),
+  ], { mat: 'tela', unique: true, maps: ['granja'] }),
+  // 216
+  def('cerdo', 'Cerdo', [0.5, 0.56, 0.9], [
+    sph(C.rosa, 0, 0.32, 0, 0.24, [1, 0.95, 1.7]),
+    cyl(C.rosa, 0, 0.32, 0.44, 0.09, 0.09, 0.06, 12, [H, 0, 0]),
+    ...[-0.04, 0.04].map((x) => sph('#c0392b', x, 0.32, 0.475, 0.018)),
+    ...[-0.12, 0.12].map((x) => cone(C.rosa, x, 0.52, 0.26, 0.05, 0.08, 4)),
+    ...[-0.08, 0.08].map((x) => sph(C.negro, x, 0.4, 0.38, 0.02)),
+    ...[[-0.12, -0.22], [0.12, -0.22], [-0.12, 0.22], [0.12, 0.22]].map(([x, z]) => cyl(C.rosa, x, 0.06, z, 0.045, 0.045, 0.12, 8)),
+    tor(C.rosa, 0, 0.38, -0.42, 0.04, 0.012),
+  ], { mat: 'tela', tints: ['#ffffff', '#ffd0d0', '#e8c8b0'], maps: ['granja'] }),
+  // 217
+  def('oveja', 'Oveja', [0.56, 0.82, 0.96], [
+    ...[[0, 0.5, 0, 0.26], [0.14, 0.58, 0.2, 0.18], [-0.14, 0.58, 0.2, 0.18], [0.14, 0.58, -0.22, 0.18], [-0.14, 0.58, -0.22, 0.18], [0, 0.68, 0, 0.2]].map(([x, y, z, r]) => ico(C.blanco, x, y, z, r)),
+    sph(C.negro, 0, 0.62, 0.4, 0.12, [0.85, 1, 1.2]),
+    ...[-0.12, 0.12].map((x) => sph(C.negro, x, 0.66, 0.36, 0.06, [1.4, 0.5, 0.6])),
+    ...[[-0.14, -0.25], [0.14, -0.25], [-0.14, 0.25], [0.14, 0.25]].map(([x, z]) => box(C.negro, x, 0.16, z, 0.07, 0.32, 0.07)),
+  ], { mat: 'tela', maps: ['granja'] }),
+  // 218
+  def('bala_paja', 'Bala de paja', [0.95, 0.48, 0.48], [
+    rbox('#f0cf6a', 0, 0.24, 0, 0.95, 0.48, 0.48, 0.05),
+    ...[-0.25, 0.25].map((x) => box('#c98f55', x, 0.24, 0, 0.02, 0.49, 0.49)),
+    box('#e0bb50', 0, 0.481, 0.1, 0.9, 0.004, 0.04), box('#e0bb50', 0, 0.481, -0.12, 0.9, 0.004, 0.04),
+  ], { mat: 'tela', maps: ['granja'] }),
+  // 219
+  def('bala_redonda', 'Rollo de paja', [1.2, 1.2, 1.2], [
+    cyl('#f0cf6a', 0, 0.6, 0, 0.6, 0.6, 1.2, 20, [0, 0, H]),
+    cyl('#e0bb50', 0.601, 0.6, 0, 0.45, 0.45, 0.005, 20, [0, 0, H]),
+    cyl('#e0bb50', -0.601, 0.6, 0, 0.45, 0.45, 0.005, 20, [0, 0, H]),
+    tor('#d9a74a', 0.602, 0.6, 0, 0.25, 0.02, [0, H, 0]),
+  ], { mat: 'tela', maps: ['granja'] }),
+  // 220
+  def('saco', 'Saco de grano', [0.46, 0.62, 0.32], [
+    rbox(C.beige, 0, 0.27, 0, 0.44, 0.54, 0.3, 0.1),
+    cyl(C.beige, 0, 0.56, 0, 0.08, 0.14, 0.1, 10),
+    tor(C.marron, 0, 0.58, 0, 0.08, 0.012, [H, 0, 0]),
+    box(C.rojo, 0, 0.3, 0.151, 0.2, 0.12, 0.004),
+  ], { mat: 'tela', maps: ['granja'] }),
+  // 221
+  def('lechera', 'Lechera', [0.36, 0.7, 0.36], [
+    cyl(C.metal, 0, 0.24, 0, 0.17, 0.18, 0.48, 16),
+    cyl(C.metal, 0, 0.53, 0, 0.1, 0.17, 0.1, 16),
+    cyl(C.metal, 0, 0.62, 0, 0.1, 0.1, 0.08, 14),
+    cyl(C.gris, 0, 0.67, 0, 0.12, 0.12, 0.04, 14),
+    ...[-0.18, 0.18].map((x) => tor(C.gris, x, 0.48, 0, 0.04, 0.012, [0, H, 0])),
+  ], { mat: 'metal', maps: ['granja'] }),
+  // 222
+  def('cesta_huevos', 'Cesta de huevos', [0.34, 0.28, 0.28], [
+    cyl(C.maderaClara, 0, 0.07, 0, 0.16, 0.13, 0.14, 12),
+    tor(C.madera, 0, 0.14, 0, 0.12, 0.012, [0, 0, 0], Math.PI),
+    ...[[-0.06, -0.03], [0.05, -0.05], [0, 0.06], [0.07, 0.04], [-0.07, 0.05]].map(([x, z]) => sph(C.crema, x, 0.15, z, 0.04, [1, 1.3, 1])),
+  ], { mat: 'madera', maps: ['granja'] }),
+  // 223
+  def('espantapajaros', 'Espantapájaros', [1.2, 1.95, 0.34], [
+    box(C.maderaOsc, 0, 0.9, 0, 0.06, 1.8, 0.06),
+    box(C.maderaOsc, 0, 1.35, 0, 1.2, 0.06, 0.06),
+    rbox(C.azul, 0, 1.15, 0, 0.5, 0.6, 0.26, 0.08),
+    ...[-0.4, 0.4].map((x) => rbox(C.azul, x, 1.35, 0, 0.36, 0.16, 0.16, 0.06)),
+    sph(C.beige, 0, 1.65, 0, 0.14),
+    cyl('#e0bb50', 0, 1.79, 0, 0.26, 0.26, 0.03, 14),
+    cyl('#e0bb50', 0, 1.86, 0, 0.12, 0.14, 0.14, 12),
+    ...[-0.05, 0.05].map((x) => sph(C.negro, x, 1.68, 0.13, 0.02)),
+    cone(C.naranja, 0, 1.63, 0.16, 0.025, 0.08, 6, [H, 0, 0]),
+    box(C.rojo, 0, 1.2, 0.131, 0.12, 0.12, 0.004),
+  ], { mat: 'tela', unique: true, hit: [[0, 0.6, 0, 0.08, 0.6, 0.08], [0, 1.45, 0, 0.6, 0.5, 0.15]], maps: ['granja'] }),
+  // 224
+  def('abrevadero', 'Abrevadero', [1.4, 0.5, 0.56], [
+    rbox(C.grisOsc, 0, 0.27, 0, 1.4, 0.46, 0.56, 0.04),
+    box('#5fb8e0', 0, 0.44, 0, 1.3, 0.02, 0.46),
+    ...[-0.6, 0.6].map((x) => box(C.negro, x, 0.03, 0, 0.1, 0.06, 0.5)),
+  ], { mat: 'metal', maps: ['granja'] }),
+  // 225
+  def('farol', 'Farol', [0.22, 0.42, 0.22], [
+    box(C.negro, 0, 0.02, 0, 0.2, 0.04, 0.2),
+    { ...cyl('#ffd98a', 0, 0.16, 0, 0.07, 0.07, 0.22, 10), e: 0.7 },
+    ...[[-0.08, -0.08], [0.08, -0.08], [-0.08, 0.08], [0.08, 0.08]].map(([x, z]) => box(C.negro, x, 0.16, z, 0.02, 0.24, 0.02)),
+    cone(C.negro, 0, 0.32, 0, 0.12, 0.08, 4),
+    tor(C.negro, 0, 0.38, 0, 0.04, 0.01),
+  ], { mat: 'metal', maps: ['granja'] }),
+  // 226
+  def('rueda_carro', 'Rueda de carro', [1.0, 1.0, 0.16], [
+    tor(C.madera, 0, 0.5, 0, 0.44, 0.05),
+    tor(C.grisOsc, 0, 0.5, 0, 0.48, 0.02),
+    cyl(C.maderaOsc, 0, 0.5, 0, 0.08, 0.08, 0.14, 10, [H, 0, 0]),
+    ...[0, 1, 2, 3, 4, 5].map((i) => box(C.madera, 0, 0.5, 0, 0.04, 0.86, 0.04, [0, 0, i * Math.PI / 6])),
+  ], { mat: 'madera', maps: ['granja'] }),
+  // 227
+  def('tocon', 'Tocón', [0.56, 0.46, 0.56], [
+    cyl(C.marron, 0, 0.22, 0, 0.24, 0.28, 0.44, 12),
+    cyl(C.maderaClara, 0, 0.441, 0, 0.23, 0.23, 0.01, 12),
+    tor(C.madera, 0, 0.445, 0, 0.12, 0.012, [H, 0, 0]),
+    box(C.verde, 0.2, 0.06, 0.18, 0.12, 0.08, 0.12),
+  ], { mat: 'madera', maps: ['granja'] }),
+  // 228
+  def('lenya', 'Montón de leña', [1.1, 0.62, 0.5], [
+    ...[0, 1, 2].flatMap((r) => [0, 1, 2, 3].slice(0, 4 - r).map((i) => cyl(i % 2 ? C.madera : C.maderaClara, -0.39 + (r * 0.13) + i * 0.26, 0.12 + r * 0.2, 0, 0.11, 0.11, 0.5, 9, [H, 0, 0]))),
+  ], { mat: 'madera', maps: ['granja'] }),
+  // 229
+  def('girasol', 'Girasol', [0.5, 1.6, 0.3], [
+    cyl(C.verdeOsc, 0, 0.7, 0, 0.025, 0.03, 1.4, 6),
+    ...[-1, 1].map((sg) => sph(C.verde, sg * 0.1, 0.7, 0, 0.09, [1.4, 0.3, 0.8])),
+    cyl('#7a4a2a', 0, 1.42, 0.04, 0.12, 0.12, 0.05, 14, [1.3, 0, 0]),
+    ...Array.from({ length: 10 }, (_, i) => sph(C.amarillo, Math.cos(i * 0.628) * 0.17, 1.42 + Math.sin(i * 0.628) * 0.17, 0.02, 0.07, [1, 1, 0.3])),
+  ], { mat: 'tela', hit: [[0, 0.7, 0, 0.06, 0.7, 0.06], [0, 1.42, 0, 0.25, 0.25, 0.08]], maps: ['granja'] }),
+  // 230
+  def('horca', 'Horca', [0.32, 1.6, 0.12], [
+    cyl(C.madera, 0, 0.62, 0, 0.022, 0.022, 1.24, 6),
+    box(C.grisOsc, 0, 1.26, 0, 0.26, 0.04, 0.04),
+    ...[-0.11, 0, 0.11].map((x) => cone(C.grisOsc, x, 1.44, 0, 0.015, 0.32, 4)),
+    box(C.madera, 0, 0.02, 0, 0.3, 0.04, 0.1),
+  ], { mat: 'metal', maps: ['granja'] }),
+  // 231
+  def('caja_zanahorias', 'Caja de zanahorias', [0.5, 0.3, 0.36], crate(C.naranja, C.naranja).map((p) => (p.s === 'sph' ? { ...p, s: 'cone', d: [0.035, 0.2], r: [Math.PI, 0, 0.4] } : p)), { mat: 'madera', maps: ['granja'] }),
+  // 232
+  def('perro', 'Perro', [0.32, 0.56, 0.68], [
+    sph(C.maderaClara, 0, 0.32, -0.04, 0.14, [1, 0.95, 1.8]),
+    sph(C.maderaClara, 0, 0.46, 0.24, 0.11),
+    rbox(C.maderaClara, 0, 0.43, 0.34, 0.09, 0.08, 0.1, 0.03),
+    sph(C.negro, 0, 0.45, 0.39, 0.025),
+    ...[-0.08, 0.08].map((x) => sph(C.marron, x, 0.5, 0.2, 0.05, [0.5, 1.4, 0.8])),
+    ...[[-0.07, -0.18], [0.07, -0.18], [-0.07, 0.14], [0.07, 0.14]].map(([x, z]) => cyl(C.maderaClara, x, 0.1, z, 0.035, 0.035, 0.2, 6)),
+    cyl(C.maderaClara, 0, 0.42, -0.3, 0.02, 0.025, 0.2, 6, [-0.7, 0, 0]),
+    box(C.rojo, 0, 0.42, 0.18, 0.18, 0.04, 0.04),
+  ], { mat: 'tela', tints: ['#ffffff', '#c09070', '#706050', '#fff0d0'], maps: ['granja'] }),
 ];
 
 // Objetos que también aparecen en otros mapas (la etiqueta «maps» es informativa: no viaja por la red)
 const TAMBIEN = {
+  granja: ['calabaza', 'regadera', 'carretilla', 'cubo', 'maceta', 'banco_jardin', 'caja_manzanas', 'lechuga', 'sandia', 'cesta_mimbre',
+    'pajarera', 'seta_jardin', 'caja_carton', 'palet', 'bidon', 'barril', 'caja_madera', 'rollo_cuerda', 'tetera', 'taza', 'olla', 'sarten',
+    'horno', 'nevera', 'mesa_comedor', 'silla', 'sofa', 'sillon', 'mesa_centro', 'lampara_pie', 'lamparita', 'reloj_pared', 'reloj_pie',
+    'estanteria', 'libro', 'libros_pila', 'cama', 'mesilla', 'armario', 'comoda', 'cesta_ropa', 'tele', 'radio', 'mecedora', 'jarron',
+    'frutero', 'tarro', 'barra_pan', 'queso', 'caja_huevos', 'botella_leche', 'galletero', 'cojin', 'gato_peluche', 'patito', 'maleta',
+    'lavadora', 'tabla_planchar', 'inodoro', 'lavabo', 'toalla', 'bote_champu', 'zapatillas', 'perchero', 'paraguero', 'cubo_fregona',
+    'pina', 'pelota', 'triciclo', 'bici_infantil', 'cubo_playa', 'contenedor', 'cono_trafico', 'baul', 'osito', 'tostadora', 'maceta',
+    'mochila', 'ovillo', 'lata', 'garrafa', 'botella_agua', 'tumbona', 'sombrilla', 'nevera_playa', 'boya', 'farol', 'caballito'],
   barco: ['cama', 'mesilla', 'lamparita', 'maleta', 'toalla', 'armario', 'cojin', 'lavadora', 'cesta_ropa', 'tabla_planchar', 'piano',
     'silla', 'sofa', 'sillon', 'mesa_centro', 'maceta', 'papelera', 'extintor', 'banco_jardin', 'caja_carton', 'palet', 'palet_cajas',
     'bidon', 'cubo', 'cubo_fregona', 'frutero', 'tarta', 'botella_agua', 'taza', 'tetera', 'bandeja', 'pelota', 'cubo_playa',

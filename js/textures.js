@@ -18,6 +18,7 @@ const ROUGH = {
   linoleo: 0.3, pared_cole: 0.75, gimnasio: 0.32, pista: 0.9, arena: 1,
   suelo_oficina: 0.35, pared_oficina: 0.8, techo_placas: 0.95, mampara: 0.25, mesa_clara: 0.45, grava: 1, fachada_oficina: 0.5,
   casco: 0.4, casco_azul: 0.4, cubierta: 0.6, pared_barco: 0.55, moqueta_roja: 1, piscina: 0.15, muelle: 0.9,
+  granero: 0.8, paja: 1, surcos: 1, estanque: 0.12, encalado: 0.85,
 };
 
 // Metros que ocupa una repetición de cada textura
@@ -32,6 +33,7 @@ const SCALE = {
   linoleo: 1.6, pared_cole: 2, gimnasio: 2.4, pista: 3, arena: 2,
   suelo_oficina: 1.2, pared_oficina: 2.5, techo_placas: 1.2, mampara: 1.4, mesa_clara: 1.5, grava: 2.5, fachada_oficina: 2.4,
   casco: 2.4, casco_azul: 2.4, cubierta: 2.0, pared_barco: 1.6, moqueta_roja: 1.6, piscina: 1.2, muelle: 3,
+  granero: 1.6, paja: 2, surcos: 2, estanque: 3, encalado: 2.5,
 };
 
 function ctx2d(size) {
@@ -428,6 +430,42 @@ const DRAW = {
     const S = TEX_SIZE; g.fillStyle = '#b9b5ad'; g.fillRect(0, 0, S, S);
     speckle(g, rng, 1800, ['#a8a49b', '#c9c5bd', '#9d998f'], 1, 3, 0.45);
     g.fillStyle = '#8f8b82'; g.fillRect(0, 0, S, 3); g.fillRect(0, 0, 3, S);
+  },
+  // ----- Granja -----
+  // Tablas verticales rojas del granero
+  granero: (g, rng) => planks(g, rng, '#c8473f', '#7a2620', '#e8786f', 6, true),
+  // Paja suelta del suelo del establo
+  paja: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#e8c76a'; g.fillRect(0, 0, S, S);
+    g.lineWidth = 2;
+    for (let i = 0; i < 420; i++) {
+      g.strokeStyle = ['#d9b24f', '#f5dc8a', '#c99f3f'][i % 3]; g.globalAlpha = 0.7;
+      const x = rng() * S, y = rng() * S, a = rng() * Math.PI, l = 8 + rng() * 14;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+    g.globalAlpha = 1;
+  },
+  // Tierra arada con surcos
+  surcos: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#9a6a45'; g.fillRect(0, 0, S, S);
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = '#7d5235'; g.fillRect(0, k * S / 4 + S / 8 - 6, S, 12);
+      g.fillStyle = '#b07d55'; g.fillRect(0, k * S / 4 + 4, S, 6);
+    }
+    speckle(g, rng, 900, ['#86593a', '#a87650', '#6e4a30'], 1, 3, 0.5);
+  },
+  // Agua del estanque, verdosa
+  estanque: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#4fb3a8'; g.fillRect(0, 0, S, S);
+    g.strokeStyle = '#9fe3d8'; g.lineWidth = 2; g.globalAlpha = 0.5;
+    for (let k = 0; k < 12; k++) { const x = rng() * S, y = rng() * S; g.beginPath(); g.ellipse(x, y, 14 + rng() * 16, 5 + rng() * 4, 0, 0, 7); g.stroke(); }
+    g.globalAlpha = 1;
+    speckle(g, rng, 120, ['#3e9e94', '#64c4b8'], 3, 8, 0.4);
+  },
+  // Pared encalada de la casa de campo
+  encalado: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#fbf8f0'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 500, ['#efe9dc', '#ffffff', '#e8e0cf'], 2, 7, 0.4);
   },
 };
 
