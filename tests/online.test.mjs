@@ -300,3 +300,46 @@ test('el anfitrión cambia a los mapas nuevos y los invitados juegan en ellos', 
     correr(s, 4);
   }
 });
+
+// Un invitado nuevo intenta entrar en la sala ya creada
+async function entrar(s, id, name = 'Otra vez') {
+  const g = new GuestRoom({ transport: s.hub.join(), code: 'ABCDE', profile: perfil(id, name) });
+  const p = g.connect(2000);
+  for (let k = 0; k < 10; k++) s.hub.flush();
+  try { await p; return { g, ok: true }; } catch (e) { return { g, ok: false, err: e.message }; }
+}
+
+test('el anfitrión echa a un invitado: se le avisa y puede volver a entrar', async () => {
+  const s = await sala(2);
+  const [a] = s.guests;
+  let motivo = null;
+  a.onClose = (r) => { motivo = r; };
+  assert.equal(s.host.kick('inv0'), true);
+  correr(s, 4);
+  assert.equal(motivo, 'kicked');
+  assert.equal(s.host.connectedCount, 2);
+  assert.equal(s.guests[1].sim.game.players.get('inv0').connected, false, 'los demás lo ven fuera');
+  const otra = await entrar(s, 'inv0', 'Invitado 0');
+  assert.equal(otra.ok, true, 'puede volver a entrar');
+  assert.equal(s.host.connectedCount, 3);
+  assert.equal(s.host.kick('anfi'), false, 'el anfitrión no se echa a sí mismo');
+});
+
+test('el anfitrión veta a un invitado: no puede volver a entrar en esa sala (ni con otra pestaña)', async () => {
+  const s = await sala(2);
+  let motivo = null;
+  s.guests[0].onClose = (r) => { motivo = r; };
+  assert.equal(s.host.kick('inv0', true), true);
+  correr(s, 4);
+  assert.equal(motivo, 'banned');
+  const otra = await entrar(s, 'inv0');
+  assert.equal(otra.ok, false);
+  assert.equal(otra.err, 'banned');
+  const pestaña = await entrar(s, 'inv0~ab12');
+  assert.equal(pestaña.err, 'banned');
+  assert.equal(s.host.connectedCount, 2);
+  // Los demás siguen pudiendo entrar, y al quitar los vetos vuelve a poder
+  assert.equal((await entrar(s, 'nuevo')).ok, true);
+  s.host.unbanAll();
+  assert.equal((await entrar(s, 'inv0')).ok, true);
+});

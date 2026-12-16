@@ -30,12 +30,17 @@ export const MSG = {
   CMD: 6,       // invitado → anfitrión: controles
   CHAT: 7,      // chat y frases rápidas (los invitados lo mandan al anfitrión y él lo reparte)
   CLOSE: 8,     // anfitrión → todos: la sala se cierra
+  KICK: 9,      // anfitrión → un invitado: le echa ('kick': puede volver; 'ban': vetado en esta sala)
 };
 
 export const REJECT_REASONS = {
   version: 'Tu versión del juego no coincide con la del anfitrión. Recarga la página.',
   full: 'La sala está llena.',
+  banned: 'El anfitrión te ha vetado en esta sala: no puedes volver a entrar.',
 };
+
+// Identificador base de un jugador (sin el sufijo «~xxxx» de una segunda pestaña): sirve para los vetos
+export const baseId = (id) => String(id).split('~')[0];
 
 // Frases rápidas (teclas 1–9)
 export const PHRASES = ['¡Hola!', '¡Buena suerte!', '¡Por aquí!', '¡Te encontré!', '¡Jajaja!', '¡Casi!', '¡Bien jugado!', '¿Dónde estáis?', '¡Corre!'];

@@ -1,8 +1,17 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.7.0';
+export const VERSION = '0.7.1';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.7.1',
+    date: '2026-12-16',
+    title: 'Echar y vetar jugadores en la sala',
+    items: [
+      'En la sala de espera, el anfitrión tiene dos botones junto a cada jugador: «Echar» (sale de la sala pero puede volver a entrar con el mismo código) y «Vetar» (se pulsa dos veces para confirmar; ya no puede volver a entrar en esa sala, ni desde otra pestaña).',
+      'Al echado o vetado le sale un aviso explicando lo que ha pasado. El anfitrión puede pulsar «Quitar los vetos» para dejarles volver.',
+    ],
+  },
   {
     version: '0.7.0',
     date: '2026-12-16',

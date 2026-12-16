@@ -227,6 +227,33 @@ function bindOnline() {
     if (session?.mode !== 'host') return;
     if (session.host.startRound()) { audio.play('clic'); input.lock(); }
   };
+  // Echar o vetar a un jugador desde la lista de la sala (solo el anfitrión). Vetar pide un segundo clic.
+  $('#room-players').onclick = (e) => {
+    const b = e.target.closest('button[data-kick]');
+    if (!b || session?.mode !== 'host') return;
+    const id = b.dataset.kick, ban = b.dataset.ban === '1';
+    const p = session.sim.game.players.get(id);
+    if (!p) return;
+    if (ban && !(banAsk && banAsk.id === id && performance.now() < banAsk.until)) {
+      banAsk = { id, until: performance.now() + 4000 };
+      audio.play('clic');
+      refreshRoom(false);
+      return;
+    }
+    banAsk = null;
+    if (session.host.kick(id, ban)) {
+      audio.play('clic');
+      UI.toast(ban ? `${p.name} ha sido vetado en esta sala` : `${p.name} ha sido expulsado (puede volver a entrar)`, ban ? 'red' : 'blue');
+    }
+    refreshRoom(false);
+  };
+  $('#btn-unban').onclick = () => {
+    if (session?.mode !== 'host') return;
+    session.host.unbanAll();
+    audio.play('clic');
+    UI.toast('Se han quitado los vetos de la sala', 'blue');
+    refreshRoom(false);
+  };
   $('#btn-copy').onclick = () => {
     if (!session?.code) return;
     const url = location.origin + location.pathname + location.search + '#sala=' + session.code;
@@ -406,6 +433,8 @@ function syncPhase() {
   }
 }
 
+let banAsk = null;   // { id, until }: «Vetar» pulsado una vez, esperando confirmación
+
 function refreshRoom(full) {
   if (!isOnline()) return;
   const sim = session.sim, g = sim.game;
@@ -417,7 +446,15 @@ function refreshRoom(full) {
   UI.setHTML('#room-players', list.map((p) =>
     `<li class="${p.id === session.localId ? 'me' : ''}"><span class="dot" style="background:${colorOf(p)}"></span>` +
     `<span class="name">${UI.esc(p.name)}${p.id === session.localId ? ' (tú)' : ''}</span>` +
-    `${p.id === hostId ? '<svg title="Anfitrión"><use href="#i-crown"/></svg>' : ''}<span class="pts">${p.total} pts</span></li>`).join(''));
+    `${p.id === hostId ? '<svg title="Anfitrión"><use href="#i-crown"/></svg>' : ''}<span class="pts">${p.total} pts</span>` +
+    (isHost && p.id !== session.localId
+      ? `<button class="kick" data-kick="${UI.esc(p.id)}" title="Echar de la sala (podrá volver a entrar)">Echar</button>` +
+        `<button class="kick ban${banAsk && banAsk.id === p.id && performance.now() < banAsk.until ? ' ask' : ''}" data-kick="${UI.esc(p.id)}" data-ban="1" title="Vetar: no podrá volver a entrar en esta sala">` +
+        `${banAsk && banAsk.id === p.id && performance.now() < banAsk.until ? '¿Seguro?' : 'Vetar'}</button>`
+      : '') + '</li>').join(''));
+  const vetos = isHost ? session.host.banned.size : 0;
+  UI.toggle('#btn-unban', 'hidden', !vetos);
+  if (vetos) UI.setText('#btn-unban', vetos === 1 ? 'Quitar el veto (1)' : `Quitar los vetos (${vetos})`);
   if (full) {
     UI.buildMaps($('#room-maps'), sim.map.id, (id) => {
       if (session?.mode !== 'host') return;

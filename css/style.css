@@ -206,6 +206,11 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--green); }
 .players .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .players .pts { font-variant-numeric: tabular-nums; opacity: .75; }
 .players svg { color: var(--yellow-d); }
+.players .kick { font: inherit; font-size: .8rem; font-weight: 800; padding: 3px 9px; border: 2px solid var(--ink); border-radius: 10px; background: #e0ecff; color: var(--ink); cursor: pointer; }
+.players .kick:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.players .kick.ban { background: #ffd8d8; }
+.players .kick.ban.ask { background: #ef4b4b; color: #fff; }
+#btn-unban { margin-top: 10px; }
 #room-chat { display: flex; gap: 10px; margin-bottom: 14px; }
 #room-chat input, #chat-input { flex: 1; min-width: 0; font: inherit; font-weight: 800; font-size: 1.05rem; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); outline: none; }
 .room-actions { align-items: center; justify-content: space-between; }
@@ -273,3 +278,4 @@ input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--green); }
 #end-hint { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); }
 #end-hint svg { width: 1.3em; height: 1.3em; }
 #results-box .results-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+#btn-unban.btn { font-size: .9rem; padding: 6px 14px; }

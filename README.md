@@ -28,6 +28,9 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
     (`…#sala=CÓDIGO`). Los demás pulsan **Unirse con código** y lo escriben.
   - En la sala de espera se ve quién está, se puede chatear, y el anfitrión elige el mapa y la duración
     de la caza (3, 3:30 o 4 min) y pulsa **Empezar ronda** (hacen falta al menos 2 jugadores).
+  - Junto a cada jugador, el anfitrión tiene **Echar** (se va de la sala pero puede volver a entrar con el
+    código) y **Vetar** (hay que pulsarlo dos veces; ya no puede volver a entrar en esa sala). Con
+    **Quitar los vetos** se les deja volver.
   - Cada ronda: 30 s de escondite (los cazadores no ven nada), la caza, radar en el último minuto (cada 20 s
     marca en rojo una zona de unos 7 m de radio donde está cada objeto, sin decir en qué punto) y la
     tabla de la ronda. Después se vuelve a la sala con los puntos acumulados. Aproximadamente 1 cazador
@@ -219,6 +222,12 @@ Comprobación del marcador de la derecha y del botón «Ir a la sala» de la tab
 
 ```bash
 node tools/check-fin.mjs
+```
+
+Comprobación de «Echar» y «Vetar» en la sala (dos pestañas):
+
+```bash
+node tools/check-expulsar.mjs
 ```
 
 Para probarlo a mano en un mismo ordenador sin internet, abre dos pestañas con `?red=local` en la

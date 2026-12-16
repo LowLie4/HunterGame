@@ -38,6 +38,7 @@ export class HostRoom {
     this.roomSig = '';
     this.closed = false;
     this.onChat = null;          // (id, texto, frase) => void
+    this.banned = new Set();     // ids base vetados en esta sala
     const me = S.addPlayer(this.sim, profile);
     me.nid = this.nextNid++;
     this.sim.events.length = 0;
@@ -70,6 +71,7 @@ export class HostRoom {
 
   _hello(h, peer) {
     if (h.proto !== P.PROTO) { this.t.send([MSG.REJECT, 'version'], peer); return; }
+    if (this.banned.has(P.baseId(h.id || ''))) { this.t.send([MSG.REJECT, 'banned'], peer); return; }
     const g = this.sim.game;
     // ¿Ya estaba dentro con otro canal? (se reconecta antes de que el anfitrión note la salida)
     if (this.peers.has(peer)) return;
@@ -95,6 +97,21 @@ export class HostRoom {
     this.queues.delete(id);
     S.removePlayer(this.sim, id);
   }
+
+  // Echa a un invitado de la sala. Con ban = true queda vetado y no puede volver a entrar;
+  // si no, puede volver con el mismo código. Devuelve si se ha echado a alguien.
+  kick(id, ban = false) {
+    if (id === this.localId) return false;
+    const peer = [...this.peers].find(([, pid]) => pid === id)?.[0];
+    if (ban) this.banned.add(P.baseId(id));
+    if (peer === undefined) return ban;
+    this.t.send([MSG.KICK, ban ? 'ban' : 'kick'], peer);
+    this._onLeave(peer);
+    this.rosterSig = '';
+    return true;
+  }
+
+  unbanAll() { this.banned.clear(); }
 
   // Un paso de 60 Hz. Devuelve los eventos del paso para el propio anfitrión.
   tick(localCmd) {
@@ -255,6 +272,7 @@ export class GuestRoom {
       case MSG.SNAP: if (this.sim) this._snapshot(P.decodeSnapshot(m)); break;
       case MSG.CHAT: if (this.onChat) this.onChat(String(m[1]), P.cleanChat(m[2]), m[3] | 0); break;
       case MSG.CLOSE: this._close('closed'); break;
+      case MSG.KICK: this._close(m[1] === 'ban' ? 'banned' : 'kicked'); break;
     }
     this.lastHeard = 0;
   }
@@ -407,5 +425,7 @@ export const CLOSE_TEXT = {
   host: 'El anfitrión se ha ido y la sala se ha cerrado.',
   closed: 'El anfitrión ha cerrado la sala.',
   lost: 'Se ha perdido la conexión con el anfitrión.',
+  kicked: 'El anfitrión te ha echado de la sala. Puedes volver a entrar con el mismo código.',
+  banned: 'El anfitrión te ha vetado en esta sala: no puedes volver a entrar.',
   left: '',
 };
