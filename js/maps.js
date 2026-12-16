@@ -10,7 +10,7 @@ const PI = Math.PI, H = PI / 2;
 const EXTERIOR = new Set(['fachada', 'fachada2', 'tablas_ext']);
 const RUSTICO = new Set(['madera_vieja']);
 // Materiales sin rodapié ni moldura (chapa, hormigón, fachadas de tienda)
-const DESNUDO = new Set(['chapa', 'chapa_blanca', 'hormigon', 'fachada_tienda', 'ladrillo', 'fachada_oficina']);
+const DESNUDO = new Set(['chapa', 'chapa_blanca', 'hormigon', 'fachada_tienda', 'ladrillo', 'fachada_oficina', 'casco', 'casco_azul']);
 
 // ---------------------------------------------------------------------------
 // Constructor de mapas
@@ -1724,17 +1724,449 @@ function buildOficina() {
 }
 
 // ---------------------------------------------------------------------------
+// MAPA 6: Barco de crucero (amarrado en el muelle)
+// ---------------------------------------------------------------------------
+// Losa de suelo con agujeros rectangulares [x0, z0, x1, z1] (huecos de escalera)
+function slab(b, x0, z0, x1, z1, y, top, bottom = 'yeso', holes = [], t = 0.2) {
+  const h = holes.find((q) => q[0] < x1 && q[2] > x0 && q[1] < z1 && q[3] > z0);
+  if (!h) { if (x1 - x0 > 0.01 && z1 - z0 > 0.01) b.floor(x0, z0, x1, z1, y, top, bottom, t); return; }
+  const rest = holes.filter((q) => q !== h);
+  const a0 = Math.max(h[0], x0), c0 = Math.max(h[1], z0), a1 = Math.min(h[2], x1), c1 = Math.min(h[3], z1);
+  slab(b, x0, z0, a0, z1, y, top, bottom, rest, t);
+  slab(b, a1, z0, x1, z1, y, top, bottom, rest, t);
+  slab(b, a0, z0, a1, c0, y, top, bottom, rest, t);
+  slab(b, a0, c1, a1, z1, y, top, bottom, rest, t);
+}
+
+// Contorno del casco (popa en x = 0, proa escalonada hacia x = 60). El interior queda a la izquierda.
+const CASCO = [[0, 0], [52, 0], [52, 0.5], [54, 0.5], [54, 1.5], [56, 1.5], [56, 3], [58, 3], [58, 5], [60, 5],
+  [60, 11], [58, 11], [58, 13], [56, 13], [56, 14.5], [54, 14.5], [54, 15.5], [52, 15.5], [52, 16], [0, 16]];
+
+function buildBarco() {
+  const b = new MapBuilder('barco');
+  const SEA = -3, L0 = 0, L1 = 3.4, L2 = 6.8;
+  const C0 = L1 - 0.2, C1 = L2 - 0.2, BORDA = L1 + 1.0, BR = L2 + 2.8;
+  b.levels = [L0, L1, L2];
+  const IN = 'pared_barco', HULL = 'casco', DECK = 'cubierta', ALF = 'moqueta_roja';
+  const door = (a, w, y, h = 2.3) => [a, a + w, y, y + h];
+  const win = (a, w, y, s = 1.0, t = 2.4) => [a, a + w, y + s, y + t];
+  const ojo = (x, y = L0) => [x - 0.3, x + 0.3, y + 1.3, y + 1.9];
+
+  // ----- Muelle -----
+  b.box(-10, SEA, -16, 70, 0, -1.5, { py: 'muelle', ny: 'hormigon', px: 'hormigon', nx: 'hormigon', pz: 'hormigon', nz: 'hormigon' });
+  b.box(-10, 0, -16.2, 70, 1.8, -16, 'valla');
+  b.box(-10.2, 0, -16.2, -10, 1.8, -1.5, 'valla');
+  b.box(70, 0, -16.2, 70.2, 1.8, -1.5, 'valla');
+  invisible(b, -10.2, 1.8, -16.2, 70.2, 12, -16);
+  invisible(b, -10.2, 1.8, -16, -10, 12, -1.5);
+  invisible(b, 70, 1.8, -16, 70.2, 12, -1.5);
+  // Borde del agua: pared invisible (abierta en la pasarela de carga; baja bajo la pasarela de arriba)
+  for (const [x0, x1, top] of [[-10, 32.4, 12], [32.4, 34, L1 - 0.2], [34, 45, 12], [48, 70, 12]]) invisible(b, x0, 0, -1.7, x1, top, -1.5);
+  b.trim(-10, 0, -1.7, 70, 0.12, -1.5, 'barandilla');
+
+  // ----- Casco -----
+  const huecos = {
+    '0': [ojo(3), ojo(7), ...[0, 1, 2, 3, 4, 5].map((k) => ojo(20 + 4 * k)), door(45, 3, L0, 2.6), [32.4, 34, L1, BORDA + 0.1]],
+    '16': [ojo(3), ojo(7), ...[0, 1, 2, 3, 4, 5].map((k) => ojo(20 + 4 * k))],
+    'x0': [ojo(5.3), ojo(10.7)],
+  };
+  for (let i = 0; i < CASCO.length; i++) {
+    const [ax, az] = CASCO[i], [bx, bz] = CASCO[(i + 1) % CASCO.length];
+    const dx = Math.sign(bx - ax), dz = Math.sign(bz - az);
+    const nx = -dz, nz = dx;   // normal hacia dentro
+    if (dz === 0) {
+      const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx);
+      const hs = az === 0 && x1 > 50 ? huecos['0'] : az === 16 && x1 > 50 ? huecos['16'] : [];
+      b.wallX(az, x0 - 0.1, x1 + 0.1, SEA, BORDA, nz > 0 ? HULL : IN, nz > 0 ? IN : HULL, hs);
+      const o = nz > 0 ? -0.13 : 0.13;
+      b.trim(x0 - 0.13, SEA, az + o - 0.03, x1 + 0.13, SEA + 1.4, az + o + 0.03, 'casco_azul');
+      const inv = (a0, a1) => invisible(b, a0, BORDA, az - 0.1, a1, 10.5, az + 0.1);
+      if (az === 0 && x1 > 50) { inv(x0 - 0.1, 32.4); inv(34, x1 + 0.1); } else inv(x0 - 0.1, x1 + 0.1);
+    } else {
+      const z0 = Math.min(az, bz), z1 = Math.max(az, bz);
+      b.wallZ(ax, z0 - 0.1, z1 + 0.1, SEA, BORDA, nx > 0 ? HULL : IN, nx > 0 ? IN : HULL, ax === 0 ? huecos.x0 : []);
+      const o = nx > 0 ? -0.13 : 0.13;
+      b.trim(ax + o - 0.03, SEA, z0 - 0.13, ax + o + 0.03, SEA + 1.4, z1 + 0.13, 'casco_azul');
+      invisible(b, ax - 0.1, BORDA, z0 - 0.1, ax + 0.1, 10.5, z1 + 0.1);
+    }
+  }
+  for (const x of [3, 7, 20, 24, 28, 32, 36, 40]) { b.decor('ojo_buey', x, 1.6, -0.12, 0); b.decor('ojo_buey', x, 1.6, 16.12, 0); }
+  for (const z of [5.3, 10.7]) b.decor('ojo_buey', -0.12, 1.6, z, H);
+  b.decor('ancla_casco', 55, 1.6, 0.38, PI); b.decor('ancla_casco', 55, 1.6, 15.62, 0);
+  b.decor('letrero_barco', 12.0, 1.9, -0.1, PI);
+
+  // ----- Cubierta 1 (camarotes, máquinas, lavandería y bodega) -----
+  slab(b, 0, 0, 12, 16, L0, 'chapa', 'tierra');
+  slab(b, 12, 0, 18, 16, L0, ALF, 'tierra');
+  slab(b, 18, 7, 42, 9, L0, ALF, 'tierra');
+  slab(b, 18, 0, 42, 7, L0, 'moqueta', 'tierra');
+  slab(b, 18, 9, 42, 16, L0, 'moqueta', 'tierra');
+  slab(b, 42, 0, 52, 9, L0, 'hormigon', 'tierra');
+  slab(b, 42, 9, 52, 16, L0, 'baldosa', 'tierra');
+  b.wallZ(52, 0.1, 15.9, L0, C0, IN, IN);
+  b.wallZ(12, 0.1, 15.9, L0, C0, IN, IN, [door(10.5, 1.6, L0)]);
+  b.wallZ(18, 0.1, 15.9, L0, C0, IN, IN, [door(7.2, 1.6, L0)]);
+  b.wallZ(42, 0.1, 15.9, L0, C0, IN, IN, [door(7.2, 1.6, L0)]);
+  const puertas = [0, 1, 2, 3, 4, 5].map((k) => door(18.4 + 4 * k, 1.1, L0));
+  b.wallX(7, 18, 42, L0, C0, IN, IN, puertas);
+  b.wallX(9, 18, 42, L0, C0, IN, IN, puertas);
+  for (const x of [22, 26, 30, 34, 38]) { b.wallZ(x, 0.1, 6.9, L0, C0, IN, IN); b.wallZ(x, 9.1, 15.9, L0, C0, IN, IN); }
+  b.wallX(9, 42.1, 51.9, L0, C0, IN, IN, [door(46.5, 1.5, L0)]);
+  // Escaleras: la principal (vestíbulo) y la de servicio (bodega → proa)
+  b.stairs(12.4, 2.8, 'z+', 1.3, L0, L1);
+  b.stairs(50.4, 1.4, 'z+', 1.3, L0, L1, 'chapa');
+  // Luces
+  for (let x = 20; x < 42; x += 4) { b.decor('panel_luz', x, C0, 8, 0); b.decor('panel_luz', x, C0, 3.5, 0); b.decor('panel_luz', x, C0, 12.5, 0); }
+  for (const [x, z] of [[3, 8], [8, 8], [15.5, 4], [15.5, 12], [45, 4.5], [49, 12.5], [45, 12.5]]) b.decor('panel_luz', x, C0, z, 0);
+
+  // Sala de máquinas
+  b.box(2.5, L0, 3.0, 9.5, 1.5, 5.4, { py: 'chapa', ny: 'chapa', px: 'chapa_blanca', nx: 'chapa_blanca', pz: 'chapa_blanca', nz: 'chapa_blanca' });
+  b.box(3.0, 1.5, 3.4, 9.0, 2.1, 5.0, 'chapa');
+  b.box(2.5, L0, 10.6, 9.5, 1.5, 13.0, { py: 'chapa', ny: 'chapa', px: 'chapa_blanca', nx: 'chapa_blanca', pz: 'chapa_blanca', nz: 'chapa_blanca' });
+  b.box(3.0, 1.5, 11.0, 9.0, 2.1, 12.6, 'chapa');
+  for (const z of [6.2, 9.8]) b.box(0.1, 2.75, z - 0.12, 11.9, 2.99, z + 0.12, 'barandilla');
+  b.prop('bidon', 1.0, L0, 1.0); b.prop('bidon', 1.65, L0, 0.75); b.prop('barril', 0.8, L0, 15.1);
+  b.prop('caja_madera', 10.9, L0, 0.75, 0.1); b.prop('caja_madera', 10.9, 0.62, 0.75, -0.15);
+  b.prop('rollo_cuerda', 4.0, 2.1, 4.2);
+  b.prop('caja_carton', 6.3, 2.1, 4.2, 0.3); b.prop('cubo', 8.2, 2.1, 4.2);
+  b.prop('extintor', 11.6, L0, 6.6); b.prop('extintor', 0.35, L0, 9.4);
+  b.prop('carretilla_mano', 10.8, L0, 14.9, 0.4);
+  const ctl = b.wall('mesa_oficina', 'o', 8.0, 0.1, L0);
+  b.on(ctl, 'monitor', 0.1, 0.05); b.on(ctl, 'teclado', 0.1, -0.2); b.on(ctl, 'taza', -0.5, -0.1);
+  b.prop('silla_oficina', 1.25, L0, 8.0, -H + 0.2);
+  b.wall('armario_metal', 'n', 4.5, 15.9, L0); b.wall('armario_metal', 'n', 5.45, 15.9, L0);
+  b.prop('boya', 11.3, L0, 2.2); b.prop('cubo_fregona', 11.5, L0, 13.4);
+  b.prop('palet', 6.0, L0, 7.0, 0.05); b.prop('caja_carton', 5.8, 0.14, 7.0, 0.2); b.prop('caja_carton', 6.4, 0.14, 7.1, -0.2);
+  b.prop('barril', 6.5, 2.1, 11.8); b.prop('bidon', 4.0, 2.1, 11.8);
+
+  // Vestíbulo de camarotes (con la escalera principal)
+  b.wall('sofa', 'n', 16.2, 15.9, L0);
+  b.prop('mesa_centro', 16.2, L0, 14.0);
+  b.wall('maquina_bebidas', 'e', 3.0, 17.9, L0);
+  b.prop('maceta', 14.4, L0, 15.4); b.prop('maceta', 17.5, L0, 0.5);
+  b.prop('carro_equipaje', 16.0, L0, 4.2, 0.2);
+  b.prop('maleta_ruedas', 16.0, 0.15, 3.9, 0.1); b.prop('maleta', 16.0, 0.15, 4.5, 0);
+  b.prop('maleta_ruedas', 14.8, L0, 11.0, 2.0); b.prop('papelera', 17.6, L0, 10.0);
+  b.wall('reloj_pared', 'n', 15.5, 15.9, 2.2);
+  b.prop('libros_pila', 16.0, 0.45, 13.9, 0.4); b.prop('taza', 16.5, 0.45, 14.1);
+
+  // Camarotes (seis a cada lado del pasillo)
+  const cosas = ['maleta', 'maleta_ruedas', 'bolsa_playa', 'mochila', 'zapatillas', 'osito', 'cesta_ropa', 'nevera_playa', 'flotador'];
+  for (let k = 0; k < 6; k++) {
+    const x0 = 18 + 4 * k;
+    for (const lado of [0, 1]) {
+      const sur = lado === 0;
+      const zw = sur ? 0.1 : 15.9, yaw = sur ? 0 : PI, s = sur ? 1 : -1;
+      const zc = zw + s * 1.05;
+      const camas = [b.prop('cama_camarote', x0 + 0.65, L0, zc, yaw), b.prop('cama_camarote', x0 + 3.35, L0, zc, yaw)];
+      const ms = b.wall('mesilla', sur ? 's' : 'n', x0 + 2, zw, L0);
+      b.on(ms, 'lamparita', 0.1, 0); if (b.rng() < 0.6) b.on(ms, b.rng() < 0.5 ? 'libro' : 'prismaticos', -0.12, 0.05, 0.4);
+      b.wall('armario', sur ? 'n' : 's', x0 + 3.0, sur ? 6.9 : 9.1, L0);
+      for (const c of camas) {
+        const r = b.rng();
+        if (r < 0.35) b.on(c, 'toalla', 0, 0.3, 0.3);
+        else if (r < 0.55) b.on(c, 'cojin', 0, 0.1, 0.4);
+        else if (r < 0.7) b.on(c, 'gato_peluche', 0.1, 0.2, 1.0);
+      }
+      const n = 1 + Math.floor(b.rng() * 2);
+      for (let i = 0; i < n; i++) {
+        const id = cosas[Math.floor(b.rng() * cosas.length)];
+        b.prop(id, x0 + 1.6 + i * 0.85, L0, zw + s * (3.9 + b.rng() * 0.5), b.rng() * 6);
+      }
+      if (b.rng() < 0.5) b.prop('papelera', x0 + 3.5, L0, zw + s * 4.6);
+      if (b.rng() < 0.35) b.prop('maceta', x0 + 2.0, L0, zw + s * 5.9);
+    }
+  }
+  b.prop('carrito_limpieza', 30.0, L0, 7.37, 0);
+  b.prop('extintor', 41.7, L0, 7.3);
+
+  // Lavandería
+  for (let i = 0; i < 6; i++) b.wall('lavadora', 'n', 43.0 + i * 0.7, 15.9, L0);
+  b.prop('cesta_ropa', 47.6, L0, 15.4); b.prop('cesta_ropa', 48.3, L0, 15.5, 0.4);
+  b.prop('tabla_planchar', 45.0, L0, 12.6, 0.1);
+  b.prop('carrito_limpieza', 50.5, L0, 13.2, H);
+  const est = b.wall('estanteria', 'o', 11.0, 42.1, L0);
+  for (const y of [0.52, 1.02, 1.52]) { b.at(est, 'toalla', -0.25, y, 0); b.at(est, 'toalla', 0.2, y, 0); }
+  b.at(est, 'bote_champu', 0.3, 0.05, 0); b.at(est, 'cubo', -0.2, 0.05, 0);
+  b.prop('cubo_fregona', 51.4, L0, 9.6); b.prop('papelera', 43.0, L0, 9.5);
+
+  // Bodega de carga
+  b.prop('palet_cajas', 43.2, L0, 1.0, 0); b.prop('palet_cajas', 43.2, L0, 2.3, 0.05);
+  b.prop('palet', 49.0, L0, 0.7, 0.1);
+  b.prop('caja_madera', 48.7, 0.14, 0.7, 0.2);
+  for (const [x, z, n] of [[44.4, 5.2, 2], [45.2, 5.2, 1], [48.6, 5.6, 3]]) for (let i = 0; i < n; i++) b.prop('caja_madera', x, i * 0.62, z, (b.rng() - 0.5) * 0.3);
+  const carro = b.prop('carro_equipaje', 46.5, L0, 4.0, H);
+  b.on(carro, 'maleta', 0, 0.2); b.on(carro, 'maleta_ruedas', 0, -0.25, 0.2);
+  b.prop('barril', 49.4, L0, 8.4); b.prop('barril', 48.8, L0, 8.5); b.prop('bidon', 43.0, L0, 6.8);
+  b.prop('carretilla_mano', 48.2, L0, 3.0, -0.5);
+  b.prop('contenedor', 44.0, L0, 3.9, H);
+  b.prop('cono_trafico', 45.3, L0, 0.5); b.prop('cono_trafico', 48.2, L0, 0.5);
+  b.prop('rollo_cuerda', 49.6, L0, 5.6);
+
+  // ----- Cubierta 2 (paseo, tienda, vestíbulo, comedor y teatro) -----
+  const hueco1 = [12.2, 2.6, 13.9, 9.4], hueco2 = [50.2, 1.2, 51.9, 8.0];
+  slab(b, 0, 0, 4, 16, L1, DECK, 'yeso');
+  slab(b, 4, 0, 46, 2.5, L1, DECK, 'yeso');
+  slab(b, 4, 13.5, 46, 16, L1, DECK, 'yeso');
+  slab(b, 46, 0, 52, 16, L1, DECK, 'yeso', [hueco2]);
+  slab(b, 52, 0.5, 54, 15.5, L1, DECK, 'yeso');
+  slab(b, 54, 1.5, 56, 14.5, L1, DECK, 'yeso');
+  slab(b, 56, 3, 58, 13, L1, DECK, 'yeso');
+  slab(b, 58, 5, 60, 11, L1, DECK, 'yeso');
+  slab(b, 4, 2.5, 12, 13.5, L1, 'parquet', 'yeso');
+  slab(b, 12, 2.5, 20, 13.5, L1, 'terrazo', 'yeso', [hueco1]);
+  slab(b, 20, 2.5, 46, 13.5, L1, ALF, 'yeso');
+  b.rail(13.95, 2.6, 13.95, 8.7, L1);
+  b.rail(50.15, 1.2, 50.15, 7.2, L1); b.rail(51.95, 1.2, 51.95, 7.2, L1); b.rail(50.2, 1.15, 51.9, 1.15, L1);
+  // Paredes de la superestructura
+  const lados = [win(5, 3, L1), door(9, 1.4, L1), win(13, 2, L1), door(15.6, 1.4, L1), win(17.6, 1.8, L1), win(21, 3, L1),
+    win(25, 3, L1), win(29, 3, L1), door(32.6, 1.4, L1), door(36.8, 1.4, L1)];
+  b.wallX(2.5, 3.9, 46.1, L1, C1, HULL, IN, lados);
+  b.wallX(13.5, 3.9, 46.1, L1, C1, IN, HULL, lados.filter((h) => h[0] !== 5));
+  b.wallZ(4, 2.5, 13.5, L1, C1, HULL, IN, [win(3.2, 2.6, L1), door(7.3, 1.4, L1), win(9.8, 2.6, L1)]);
+  b.wallZ(46, 2.5, 13.5, L1, C1, IN, HULL);
+  b.wallZ(12, 2.6, 13.4, L1, C1, IN, IN, [door(10.5, 1.4, L1)]);
+  b.wallZ(20, 2.6, 13.4, L1, C1, IN, IN, [door(10.4, 2.0, L1)]);
+  b.wallZ(36, 2.6, 13.4, L1, C1, IN, IN, [door(7.2, 1.6, L1)]);
+  b.stairs(18.4, 3.8, 'z+', 1.3, L1, L2, 'escalera');
+
+  // Pasarela de embarque (escalera en el muelle → paseo de babor)
+  b.stairs(26.0, -4.8, 'x+', 1.4, 0, L1, 'chapa');
+  b.box(32.4, L1 - 0.2, -4.8, 34, L1, 0, 'chapa');
+  b.box(32.5, 0, -4.7, 32.7, L1 - 0.2, -4.5, 'chapa'); b.box(33.7, 0, -4.7, 33.9, L1 - 0.2, -4.5, 'chapa');
+  b.box(33.7, 0, -1.9, 33.9, L1 - 0.2, -1.7, 'chapa');
+  b.rail(32.4, -4.8, 34, -4.8, L1); b.rail(34, -4.8, 34, 0, L1); b.rail(32.4, -3.4, 32.4, 0, L1);
+  invisible(b, 32.3, L1 + 1.0, -1.5, 32.5, 10.5, 0); invisible(b, 33.9, L1 + 1.0, -1.5, 34.1, 10.5, 0);
+  // Pasarela de carga (al nivel del muelle → bodega)
+  b.box(45, -0.2, -1.6, 48, 0, 0.1, 'chapa');
+  b.rail(45, -1.6, 45, 0, 0); b.rail(48, -1.6, 48, 0, 0);
+  invisible(b, 44.9, 1.0, -1.6, 45.1, 10, 0); invisible(b, 47.9, 1.0, -1.6, 48.1, 10, 0);
+
+  // Paseo exterior: bancos, salvavidas y botes salvavidas colgados
+  for (const x of [6.5, 12.5, 23, 27, 39.5, 43.5]) { b.wall('banco_jardin', 'n', x, 2.4, L1); b.wall('banco_jardin', 's', x, 13.6, L1); }
+  for (const x of [11, 19, 30, 41]) { b.wall('salvavidas', 's', x, 0.1, L1); b.wall('salvavidas', 'n', x, 15.9, L1); }
+  for (const x of [9, 17, 25, 41]) for (const z of [1.3, 14.7]) {
+    b.decor('bote_salvavidas', x, 5.3, z, 0);
+    invisible(b, x - 1.85, 5.3, z - 0.75, x + 1.85, 6.25, z + 0.75, true);
+  }
+  for (const x of [15, 36]) { b.prop('papelera', x, L1, 0.4); b.prop('maceta', x + 0.8, L1, 15.55); }
+  b.prop('tumbona', 21.0, L1, 1.25, H); b.prop('tumbona', 21.0, L1, 14.75, H);
+  // Popa
+  b.stairs(0.5, 3.0, 'z+', 1.3, L1, L2, 'escalera');
+  b.prop('noray', 2.8, L1, 0.6); b.prop('noray', 2.8, L1, 15.4);
+  b.prop('rollo_cuerda', 3.0, L1, 1.6); b.prop('rollo_cuerda', 2.9, L1, 14.3);
+  b.prop('ancla', 2.2, L1, 12.0, H); b.wall('salvavidas', 'o', 13.0, 0.1, L1);
+  b.prop('boya', 3.4, L1, 11.0);
+  // Proa
+  b.decor('mastil', 59.4, L1, 8, 0); invisible(b, 59.3, L1, 7.9, 59.5, L1 + 6, 8.1);
+  for (const z of [2.0, 14.0]) { b.prop('noray', 53.0, L1, z); b.prop('rollo_cuerda', 54.6, L1, z + (z < 8 ? 0.4 : -0.4)); }
+  b.prop('noray', 57.0, L1, 4.0); b.prop('noray', 57.0, L1, 12.0);
+  b.prop('ancla', 55.5, L1, 8.0, -H);
+  b.prop('caja_madera', 47.0, L1, 14.5, 0.3); b.prop('caja_madera', 47.0, L1 + 0.62, 14.5, -0.1);
+  b.prop('barril', 48.0, L1, 15.2); b.prop('boya', 49.1, L1, 14.4);
+  b.prop('salvavidas', 52.8, L1, 8.0, H); b.prop('prismaticos', 57.0, L1 + 0.52, 4.0, 0.5);
+
+  // Tienda de recuerdos
+  const balda = wallShelf(b, 4.2, 8.8, 13.4, -1, [0.12, 0.62, 1.12, 1.62], 0.5, 2.1, 'mueble', 'repisa', L1);
+  balda(0, ['osito', 'gato_peluche', 'barco_juguete']); balda(1, ['taza', 'prismaticos', 'patito', 'caja_regalo']);
+  balda(2, ['barco_juguete', 'globo_terraqueo', 'taza']); balda(3, ['osito', 'patito', 'caja_regalo', 'boya']);
+  bench(b, 10.2, 4.0, 11.6, 5.6, L1, 1.0, 'mueble', 'encimera');
+  b.prop('caja_registradora', 10.9, L1 + 1.0, 4.6, -H); b.prop('telefono_oficina', 10.9, L1 + 1.0, 5.3, -H);
+  const exp = b.prop('mesa_comedor', 7.2, L1, 7.5, H);
+  b.on(exp, 'bolsa_playa', -0.5, -0.2); b.on(exp, 'cubo_playa', 0.4, 0.2); b.on(exp, 'pelota', 0.0, 0.25); b.on(exp, 'toalla', 0.2, -0.25, 0.3);
+  b.on(exp, 'flotador', -0.4, 0.2);
+  b.prop('paraguero', 4.5, L1, 2.9); b.prop('perchero', 11.5, L1, 12.9); b.prop('maceta', 4.5, L1, 6.7);
+  b.prop('maleta_ruedas', 9.5, L1, 11.4, 0.3); b.prop('maleta_ruedas', 10.0, L1, 11.5, -0.2);
+  b.prop('nevera_playa', 5.0, L1, 11.0, 0.2); b.prop('sombrilla', 9.5, L1, 8.8);
+
+  // Vestíbulo central con las dos escaleras
+  b.decor('lampara_techo', 16.0, C1, 8.0, 0); b.decor('lampara_techo', 16.0, C1, 4.5, 0);
+  bench(b, 14.6, 12.6, 17.6, 13.4, L1, 1.05, IN, 'mesa_clara');
+  b.prop('monitor', 16.0, L1 + 1.05, 12.95, PI); b.prop('telefono_oficina', 16.9, L1 + 1.05, 13.0, PI);
+  b.prop('silla_oficina', 16.0, L1, 12.0, 0);
+  b.prop('piano', 16.0, L1, 6.0, 0);
+  b.prop('sillon', 15.0, L1, 9.6, H); b.prop('sillon', 17.4, L1, 10.0, -H);
+  b.prop('mesa_centro', 16.2, L1, 9.8, H); b.prop('jarron', 16.2, L1 + 0.45, 9.8);
+  b.prop('maceta', 12.5, L1, 13.0); b.prop('maceta', 19.5, L1, 13.0); b.prop('maceta', 14.3, L1, 2.95);
+  b.prop('carro_equipaje', 17.4, L1, 7.5, 0.1);
+
+  // Comedor
+  const platos = ['taza', 'tetera', 'coctel', 'frutero', 'botella_agua', 'jarron', 'tarta', 'taza', 'coctel'];
+  for (const x of [22.5, 26.0, 29.5]) for (const z of [4.6, 8.0, 11.4]) {
+    const t = b.prop('mesa_redonda', x, L1, z, b.rng() * 0.5);
+    for (let k = 0; k < 4; k++) {
+      if (b.rng() < 0.12) continue;
+      const a = k * H + PI / 4 + (b.rng() - 0.5) * 0.3;
+      b.prop('silla', x + Math.sin(a) * 0.84, L1, z + Math.cos(a) * 0.84, a + PI);
+    }
+    b.on(t, platos[Math.floor(b.rng() * platos.length)], 0.15, 0.1, b.rng() * 6);
+    if (b.rng() < 0.7) b.on(t, platos[Math.floor(b.rng() * platos.length)], -0.2, -0.15, b.rng() * 6);
+  }
+  b.prop('cubitera', 24.2, L1, 6.3); b.prop('cubitera', 27.8, L1, 9.7);
+  // Bufé
+  bench(b, 32.6, 4.0, 34.6, 6.6, L1, 0.92, 'mueble', 'encimera');
+  bench(b, 32.6, 9.4, 34.6, 12.0, L1, 0.92, 'mueble', 'encimera');
+  const T = L1 + 0.92;
+  for (const [id, x, z] of [['tarta', 33.1, 4.5], ['queso', 34.0, 4.6], ['jamon', 33.6, 5.4], ['frutero', 33.1, 6.2], ['sandia', 34.1, 6.2],
+    ['pina', 33.1, 9.9], ['platanos', 34.0, 9.9], ['rosquilla', 33.2, 10.7], ['galletero', 34.1, 10.8], ['cafetera', 33.2, 11.5], ['tetera', 34.0, 11.5]]) {
+    b.prop(id, x, T, z, b.rng() * 6);
+  }
+  b.prop('bandeja', 33.6, T, 4.5, 0.2); b.prop('bandeja', 33.6, T, 11.0, -0.1);
+  b.prop('carrito_limpieza', 35.4, L1, 12.9, 0);
+  b.prop('maceta', 20.5, L1, 3.0); b.prop('maceta', 35.5, L1, 3.0);
+  b.decor('lampara_techo', 26, C1, 4.6, 0); b.decor('lampara_techo', 26, C1, 11.4, 0); b.decor('lampara_techo', 29.5, C1, 8, 0); b.decor('lampara_techo', 22.5, C1, 8, 0);
+
+  // Teatro
+  bench(b, 43.4, 3.0, 45.9, 13.0, L1, 0.5, 'mueble', 'tablas');
+  b.decor('telon', 45.8, L1 + 0.5, 8.0, -H);
+  b.prop('piano', 44.4, L1 + 0.5, 4.5, -H);
+  b.prop('tambor', 44.6, L1 + 0.5, 10.6); b.prop('guitarra_juguete', 45.2, L1 + 0.5, 11.6, -H);
+  b.prop('trofeo', 44.2, L1 + 0.5, 8.0); b.prop('perchero', 45.4, L1 + 0.5, 12.6);
+  for (let r = 0; r < 4; r++) for (const z of [4.2, 5.0, 5.8, 6.6, 9.4, 10.2, 11.0, 11.8]) {
+    if (b.rng() < 0.1) continue;
+    b.prop('silla', 38.6 + r * 1.2, L1, z, H);
+  }
+  b.prop('sillon', 36.9, L1, 3.3, H + 0.3); b.prop('papelera', 36.5, L1, 12.9);
+  for (const z of [4.5, 11.5]) b.decor('lampara_techo', 41, C1, z, 0);
+
+  // ----- Cubierta 3 (sol: piscina, bar, chimenea y puente de mando) -----
+  slab(b, 4, 2.5, 46, 13.5, L2, DECK, 'yeso', [[18.2, 3.6, 19.9, 10.4]]);
+  slab(b, 0.2, 9.375, 4, 11.6, L2, DECK, 'yeso');
+  b.rail(18.15, 3.6, 18.15, 9.6, L2); b.rail(19.95, 3.6, 19.95, 9.6, L2); b.rail(18.2, 3.55, 19.9, 3.55, L2);
+  b.rail(4, 2.5, 39, 2.5, L2); b.rail(4, 13.5, 39, 13.5, L2);
+  b.rail(4, 2.5, 4, 9.375, L2); b.rail(4, 11.6, 4, 13.5, L2);
+  b.rail(0.25, 9.375, 0.25, 11.6, L2); b.rail(0.2, 11.6, 4, 11.6, L2); b.rail(1.8, 9.375, 4, 9.375, L2);
+  // Chimenea
+  b.decor('chimenea', 10.0, L2, 8.0, 0);
+  invisible(b, 8.2, L2, 6.5, 11.8, L2 + 5.4, 9.5, true);
+  // Piscina
+  const P0 = [23, 5.5, 31, 10.5];
+  b.box(P0[0], L2, P0[1], P0[2], L2 + 0.5, P0[1] + 0.3, 'azulejo');
+  b.box(P0[0], L2, P0[3] - 0.3, P0[2], L2 + 0.5, P0[3], 'azulejo');
+  b.box(P0[0], L2, P0[1] + 0.3, P0[0] + 0.3, L2 + 0.5, P0[3] - 0.3, 'azulejo');
+  b.box(P0[2] - 0.3, L2, P0[1] + 0.3, P0[2], L2 + 0.5, P0[3] - 0.3, 'azulejo');
+  b.box(P0[0] + 0.3, L2, P0[1] + 0.3, P0[2] - 0.3, L2 + 0.38, P0[3] - 0.3, 'piscina', false);
+  b.decor('banderines', 27, L2 + 3.2, 5.0, 0); b.decor('banderines', 27, L2 + 3.2, 11.0, 0);
+  invisible(b, 21.8, L2, 4.9, 22.0, L2 + 3.3, 5.1); invisible(b, 32.0, L2, 4.9, 32.2, L2 + 3.3, 5.1);
+  invisible(b, 21.8, L2, 10.9, 22.0, L2 + 3.3, 11.1); invisible(b, 32.0, L2, 10.9, 32.2, L2 + 3.3, 11.1);
+  for (const [x, z] of [[21.9, 5.0], [32.1, 5.0], [21.9, 11.0], [32.1, 11.0]]) b.box(x - 0.05, L2, z - 0.05, x + 0.05, L2 + 3.25, z + 0.05, 'barandilla', false);
+  b.prop('flotador', 23.6, L2 + 0.5, 5.65, 0); b.prop('flotador', 30.3, L2 + 0.5, 10.35, 0);
+  b.prop('pelota', 25.0, L2 + 0.5, 10.35);
+  for (const x of [22.6, 23.8, 25.0, 27.4, 28.6, 31.4]) b.prop('tumbona', x, L2, 3.6, PI);
+  for (const x of [22.6, 23.8, 26.2, 28.6, 29.8, 31.0]) b.prop('tumbona', x, L2, 12.4, 0);
+  b.prop('sombrilla', 26.2, L2, 3.9); b.prop('sombrilla', 30.2, L2, 3.9); b.prop('sombrilla', 25.0, L2, 12.1);
+  for (const [id, x, z] of [['toalla', 22.6, 3.4], ['bolsa_playa', 24.4, 3.2], ['coctel', 27.4, 3.2], ['cubo_playa', 32.2, 4.1],
+    ['nevera_playa', 27.4, 12.0], ['bolsa_playa', 32.2, 12.4], ['toalla', 29.8, 12.6], ['cubo_playa', 21.0, 12.8]]) b.prop(id, x, L2 + (id === 'toalla' || id === 'coctel' ? 0.36 : 0), z, b.rng() * 6);
+  // Bar
+  for (const [z0, z1] of [[4.2, 7.2], [8.8, 11.8]]) bench(b, 34.0, z0, 34.6, z1, L2, 1.05, 'mueble', 'encimera');
+  for (const [z0, z1] of [[4.2, 6.8], [9.2, 11.8]]) bench(b, 37.8, z0, 38.6, z1, L2, 0.95, 'mueble', 'encimera');
+  for (const z of [5.0, 6.0, 7.0, 9.0, 10.0, 11.0]) b.prop('taburete', 33.5, L2, z);
+  for (const [id, z] of [['coctel', 5.2], ['coctel', 6.6], ['taza', 9.3], ['coctel', 9.9], ['botella_agua', 11.2], ['coctel', 10.6]]) b.prop(id, 34.3, L2 + 1.05, z, b.rng() * 6);
+  for (const [id, z] of [['botella_agua', 4.6], ['botella_leche', 5.0], ['cafetera', 6.0], ['nevera_playa', 9.7], ['frutero', 10.7], ['cubitera', 10.4]]) {
+    if (id === 'cubitera') b.prop(id, 37.4, L2, z); else b.prop(id, 38.2, L2 + 0.95, z, -H);
+  }
+  b.prop('nevera', 36.1, L2, 12.9, PI);
+  // Popa de la cubierta de sol
+  for (const z of [3.6, 12.4]) for (const x of [5.2, 6.4]) b.prop('tumbona', x, L2, z, z < 8 ? PI : 0);
+  b.prop('sombrilla', 7.0, L2, 8.0); b.prop('mesa_centro', 5.5, L2, 8.0, H); b.prop('coctel', 5.5, L2 + 0.45, 7.8);
+  b.prop('pelota', 14.0, L2, 4.0); b.prop('cubo_playa', 14.6, L2, 12.6); b.prop('papelera', 16.8, L2, 12.9);
+  b.prop('banco_jardin', 15.0, L2, 3.1, 0); b.prop('maceta', 21.0, L2, 3.0); b.prop('maceta', 2.2, L2, 11.1);
+  // Puente de mando
+  b.wallX(2.5, 38.9, 46.1, L2, BR, HULL, IN, [win(40, 2.2, L2, 1.1, 2.3), win(43, 2.2, L2, 1.1, 2.3)]);
+  b.wallX(13.5, 38.9, 46.1, L2, BR, IN, HULL, [win(40, 2.2, L2, 1.1, 2.3), win(43, 2.2, L2, 1.1, 2.3)]);
+  b.wallZ(39, 2.5, 13.5, L2, BR, HULL, IN, [win(4, 2.4, L2, 1.1, 2.3), door(7.3, 1.4, L2), win(10, 2.4, L2, 1.1, 2.3)]);
+  b.wallZ(46, 2.5, 13.5, L2, BR, IN, HULL, [win(3.4, 9.2, L2, 1.1, 2.4)]);
+  b.box(38.8, BR, 2.3, 46.3, BR + 0.2, 13.7, { py: 'chapa', ny: 'yeso', px: HULL, nx: HULL, pz: HULL, nz: HULL });
+  b.decor('radar_barco', 42.5, BR + 0.2, 8.0, 0);
+  b.decor('consola', 45.4, L2, 8.0, -H); invisible(b, 45.05, L2, 6.8, 45.9, L2 + 1.0, 9.2, true);
+  b.prop('timon', 44.2, L2, 8.0, H);
+  b.prop('silla_oficina', 43.1, L2, 6.6, H + 0.3);
+  b.prop('prismaticos', 45.4, L2 + 1.0, 6.95, 0.3);
+  const mapa = b.wall('mesa_oficina', 'n', 41.5, 13.4, L2);
+  b.on(mapa, 'globo_terraqueo', -0.4, 0); b.on(mapa, 'portatil', 0.3, 0.05, PI); b.on(mapa, 'taza', 0.0, -0.1);
+  b.prop('silla_oficina', 41.5, L2, 12.2, 0.2);
+  b.prop('extintor', 39.4, L2, 3.0); b.prop('perchero', 39.5, L2, 12.9);
+  b.prop('telefono_oficina', 45.4, L2 + 1.0, 9.0, -H);
+
+  // ----- Muelle: terminal, contenedores, grúa y coches -----
+  const TW = 'pared_oficina', TF = 'fachada_oficina';
+  b.wallX(-8, 1.9, 12.1, L0, 3.0, TF, TW, [win(3, 2.5, L0), door(7.0, 1.6, L0, 2.4)]);
+  b.wallX(-15, 1.9, 12.1, L0, 3.0, TW, TF);
+  b.wallZ(2, -15, -8, L0, 3.0, TF, TW, [win(-13.5, 2.5, L0)]);
+  b.wallZ(12, -15, -8, L0, 3.0, TW, TF, [win(-13.5, 2.5, L0)]);
+  b.box(1.8, 3.0, -15.2, 12.2, 3.2, -7.8, { py: 'chapa', ny: TW, px: TF, nx: TF, pz: TF, nz: TF });
+  slab(b, 2, -15, 12, -8, 0.02, 'baldosa', 'hormigon', [], 0.02);
+  bench(b, 8.5, -14.9, 11.9, -14.3, L0, 1.05, 'mesa_clara', 'mesa_clara');
+  b.prop('monitor', 10.2, 1.05, -14.6, 0); b.prop('telefono_oficina', 11.2, 1.05, -14.55, 0.3);
+  b.prop('silla_oficina', 10.2, 0.02, -13.7, PI);
+  for (const x of [4.0, 6.2]) { b.prop('banco_jardin', x, 0.02, -10.5, 0); b.prop('banco_jardin', x, 0.02, -12.6, PI); }
+  b.wall('maquina_bebidas', 'o', -9.0, 2.1, 0.02); b.wall('dispensador_agua', 'o', -14.5, 2.1, 0.02);
+  b.prop('papelera', 11.6, 0.02, -8.4); b.prop('maceta', 2.5, 0.02, -8.5);
+  b.prop('maleta_ruedas', 5.2, 0.02, -11.5, 1.0); b.prop('carro_equipaje', 9.0, 0.02, -11.0, 0.3);
+  b.decor('panel_luz', 5, 3.0, -11.5, 0); b.decor('panel_luz', 9.5, 3.0, -11.5, 0);
+  // Contenedores (decoración con colisión)
+  const cont = (x, y, z, yaw = 0) => {
+    b.decor('contenedor_mar', x, y, z, yaw);
+    const along = Math.abs(Math.sin(yaw)) < 0.5;
+    const hx = along ? 3 : 1.2, hz = along ? 1.2 : 3;
+    invisible(b, x - hx, y, z - hz, x + hx, y + 2.6, z + hz, true);
+  };
+  cont(41, 0, -13.8); cont(41, 2.6, -13.8); cont(48, 0, -13.8); cont(41, 0, -10.6);
+  cont(64.5, 0, -12.5, H); cont(67.4, 0, -12.5, H); cont(67.4, 2.6, -12.5, H);
+  b.decor('grua', 57, 0, -9.5, 0);
+  for (const [x, z] of [[54, -11.5], [60, -11.5], [54, -7.5], [60, -7.5]]) invisible(b, x - 0.25, 0, z - 0.25, x + 0.25, 9, z + 0.25);
+  b.prop('caja_madera', 44.8, 0, -11.0, 0.2); b.prop('caja_madera', 44.8, 0.62, -11.0, -0.1); b.prop('caja_madera', 45.6, 0, -11.4, 0.5);
+  b.prop('palet_cajas', 52.4, 0, -13.6, 0); b.prop('palet', 52.0, 0, -11.6, 0.1); b.prop('barril', 53.8, 0, -12.2);
+  b.prop('barril', 36.8, 0, -12.0); b.prop('bidon', 36.9, 0, -11.2); b.prop('caja_madera', 41.0, 2.6, -10.6, 0.3);
+  b.prop('rollo_cuerda', 62.0, 0, -4.0); b.prop('carretilla_mano', 50.0, 0, -6.0, 0.6);
+  b.prop('cono_trafico', 44.5, 0, -3.0); b.prop('cono_trafico', 48.5, 0, -3.0);
+  for (let x = -6; x <= 66; x += 8) b.prop('noray', x, 0, -2.2);
+  b.prop('rollo_cuerda', 8.2, 0, -2.6); b.prop('rollo_cuerda', 40.5, 0, -2.5);
+  car(b, -5.0, -12.0, true); car(b, 16.5, -13.2, false); car(b, 23.0, -13.2, false, true);
+  for (const x of [-4, 14, 30, 50, 66]) b.decor('farola', x, 0, -6.8);
+  b.prop('banco_jardin', 19.0, 0, -10.6, 0); b.prop('papelera', 20.6, 0, -10.6);
+  b.prop('maceta', 13.0, 0, -8.6); b.prop('maceta', 1.2, 0, -8.6);
+  b.prop('maleta', 24.0, 0, -9.8, 0.4); b.prop('maleta_ruedas', 25.5, 0, -6.5, 0.8);
+  b.prop('boya', -8.5, 0, -14.8); b.prop('boya', -7.8, 0, -14.6);
+  b.prop('contenedor', -2.0, 0, -15.2); b.prop('contenedor', -0.3, 0, -15.2, 0, 1);
+  for (const [x, y, z] of [[-6, 0.52, -2.2], [26, 0.52, -2.2], [41, 5.2, -13.8], [57.5, 9.8, -9.5], [3, BORDA, 15.95], [59.4, L1 + 6.1, 8]]) b.decor('gaviota', x, y, z, b.rng() * 6);
+
+  return {
+    id: 'barco',
+    name: 'Barco de crucero',
+    desc: 'Tres cubiertas: camarotes, comedor, teatro, piscina y puente de mando, amarrado en el muelle.',
+    dark: false,
+    music: 'barco',
+    indoor: [-0.2, -0.2, 60.2, 16.2],
+    outside: { ground: '#2f9bd6', hill: '#8fd27e', y: SEA, sea: true },
+    sky: { top: '#4fa8f0', bottom: '#e0f4ff', fog: '#d4ecfa', fogNear: 70, fogFar: 190 },
+    sun: { color: '#fff4dc', intensity: 1.6, ambient: 1.12 },
+    levels: [L0, L1, L2],
+    bounds: { min: [-12, -4, -18], max: [72, 14, 20] },
+    spawns: {
+      hunter: [[16, 0, -6], [19, 0, -6], [22, 0, -6], [25, 0, -8], [16, 0, -9], [20, 0, -8.5], [23, 0, -10]],
+      prop: [[15.5, 0, 6.5], [34.5, 0, 8], [45, 0, 6.5], [6, 0, 8], [16, L1, 4.3], [28, L1, 6.3], [40, L1, 8], [2.5, L1, 8],
+        [48, L1, 10], [14, L2, 6], [30, L2, 4.4], [42, L2, 9.5]],
+    },
+    solids: b.solids,
+    props: b.props,
+    deco: b.deco,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Lista de mapas (orden de red: solo crece por el final)
 // ---------------------------------------------------------------------------
-export const MAP_IDS = ['casa', 'super', 'jugueteria', 'colegio', 'oficina'];
+export const MAP_IDS = ['casa', 'super', 'jugueteria', 'colegio', 'oficina', 'barco'];
 export const MAP_INFO = {
   casa: { name: 'Casa de la abuela', desc: 'Salón, cocina, baño, dormitorio, desván y jardín.', ready: true },
   super: { name: 'Supermercado', desc: 'Pasillos, cajas, almacén con altillo y aparcamiento.', ready: true },
   jugueteria: { name: 'Juguetería de noche', desc: 'Oscuro, con linterna. Altillo, castillo y trastienda.', ready: true },
   colegio: { name: 'Colegio', desc: 'Aulas, gimnasio con balconada, comedor, biblioteca, laboratorio y patio.', ready: true },
   oficina: { name: 'Oficina', desc: 'Sala diáfana en L llena de puestos, recepción, archivo, office y azotea.', ready: true },
+  barco: { name: 'Barco de crucero', desc: 'Camarotes, comedor, teatro, piscina, puente de mando y muelle.', ready: true },
 };
-const BUILDERS = { casa: buildCasa, super: buildSuper, jugueteria: buildJugueteria, colegio: buildColegio, oficina: buildOficina };
+const BUILDERS = { casa: buildCasa, super: buildSuper, jugueteria: buildJugueteria, colegio: buildColegio, oficina: buildOficina, barco: buildBarco };
 const cache = new Map();
 
 export function getMap(id) {

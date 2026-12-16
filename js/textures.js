@@ -17,6 +17,7 @@ const ROUGH = {
   suelo_juguetes: 0.35, pared_noche: 0.8, fachada_tienda: 0.6, acera: 0.85, cinta: 0.7,
   linoleo: 0.3, pared_cole: 0.75, gimnasio: 0.32, pista: 0.9, arena: 1,
   suelo_oficina: 0.35, pared_oficina: 0.8, techo_placas: 0.95, mampara: 0.25, mesa_clara: 0.45, grava: 1, fachada_oficina: 0.5,
+  casco: 0.4, casco_azul: 0.4, cubierta: 0.6, pared_barco: 0.55, moqueta_roja: 1, piscina: 0.15, muelle: 0.9,
 };
 
 // Metros que ocupa una repetición de cada textura
@@ -30,6 +31,7 @@ const SCALE = {
   suelo_juguetes: 2, pared_noche: 2, fachada_tienda: 2, acera: 1.2, cinta: 1,
   linoleo: 1.6, pared_cole: 2, gimnasio: 2.4, pista: 3, arena: 2,
   suelo_oficina: 1.2, pared_oficina: 2.5, techo_placas: 1.2, mampara: 1.4, mesa_clara: 1.5, grava: 2.5, fachada_oficina: 2.4,
+  casco: 2.4, casco_azul: 2.4, cubierta: 2.0, pared_barco: 1.6, moqueta_roja: 1.6, piscina: 1.2, muelle: 3,
 };
 
 function ctx2d(size) {
@@ -369,6 +371,63 @@ const DRAW = {
   grava: (g, rng) => {
     const S = TEX_SIZE; g.fillStyle = '#c9c3b8'; g.fillRect(0, 0, S, S);
     speckle(g, rng, 2600, ['#b3ab9e', '#ddd7cc', '#a59d90', '#e8e3da'], 1.5, 3.5, 0.6);
+  },
+  // ----- Barco de crucero -----
+  // Casco blanco de chapas con remaches
+  casco: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#f7f9fb'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#dfe5ea';
+    for (let k = 0; k < 2; k++) { g.fillRect(0, k * S / 2, S, 3); g.fillRect(k * S / 2 + (k ? 0 : S / 4), 0, 3, S); }
+    g.fillStyle = '#c9d3dc';
+    for (let x = 8; x < S; x += 16) for (const y of [8, S / 2 + 8]) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
+    speckle(g, rng, 200, ['#ffffff', '#e8edf1'], 2, 5, 0.35);
+  },
+  // Franja azul marino de la obra viva
+  casco_azul: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#1f4f8f'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#2a5fa6'; g.fillRect(0, 0, S, 6);
+    speckle(g, rng, 300, ['#2a5fa6', '#1a4580'], 2, 5, 0.35);
+  },
+  // Tablas de teca de la cubierta, con juntas oscuras
+  cubierta: (g, rng) => planks(g, rng, '#d8a46a', '#6b4a2e', '#f3cf9c', 8),
+  // Paneles de madera clara de los pasillos y salones
+  pared_barco: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#f5e6c8'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2; i++) {
+      g.fillStyle = '#e8d2a8'; g.fillRect(i * S / 2, 0, 4, S);
+      g.fillStyle = '#fff4dc'; g.fillRect(i * S / 2 + 4, 0, 2, S);
+    }
+    g.fillStyle = '#c98f55'; g.fillRect(0, S * 0.7, S, S * 0.3);
+    g.fillStyle = '#b07a44'; g.fillRect(0, S * 0.7, S, 4);
+    speckle(g, rng, 260, ['#ecd9b4', '#fff6e4'], 2, 5, 0.3);
+  },
+  // Moqueta roja con rombos dorados
+  moqueta_roja: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#b8343a'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 1600, ['#a62d33', '#c84148'], 1, 2.5, 0.5);
+    g.strokeStyle = '#e8b04a'; g.lineWidth = 3; g.globalAlpha = 0.7;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const cx = i * S / 2 + S / 4, cy = j * S / 2 + S / 4, r = S / 6;
+      g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy); g.closePath(); g.stroke();
+    }
+    g.globalAlpha = 1;
+  },
+  // Agua de la piscina con reflejos
+  piscina: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#3cc3e8'; g.fillRect(0, 0, S, S);
+    g.strokeStyle = '#a8ecff'; g.lineWidth = 3; g.globalAlpha = 0.6;
+    for (let k = 0; k < 14; k++) {
+      const x = rng() * S, y = rng() * S, r = 10 + rng() * 20;
+      g.beginPath(); g.arc(x, y, r, rng() * 3, rng() * 3 + 2); g.stroke();
+    }
+    g.globalAlpha = 1;
+    speckle(g, rng, 200, ['#5fd6f5', '#2fb0da'], 3, 8, 0.4);
+  },
+  // Losas de hormigón del muelle
+  muelle: (g, rng) => {
+    const S = TEX_SIZE; g.fillStyle = '#b9b5ad'; g.fillRect(0, 0, S, S);
+    speckle(g, rng, 1800, ['#a8a49b', '#c9c5bd', '#9d998f'], 1, 3, 0.45);
+    g.fillStyle = '#8f8b82'; g.fillRect(0, 0, S, 3); g.fillRect(0, 0, 3, S);
   },
 };
 

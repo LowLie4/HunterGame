@@ -268,4 +268,89 @@ export const DECOR = {
     { ...rbox('#4a9df8', -1.0, 0, 0.13, 0.36, 0.36, 0.04, 0.18), e: 0.4 },
     ...[-0.4, 0.2, 0.8].map((x, i) => box(['#ffffff', '#9fd8ff', '#ffffff'][i], x, 0, 0.13, 0.45, 0.08, 0.02)),
   ] },
+  // ----- Barco de crucero -----
+  // Bote salvavidas colgado (4 m a lo largo de x; origen en la quilla)
+  bote_salvavidas: { ground: true, parts: [
+    rbox('#ff8a2a', 0, 0.35, 0, 3.6, 0.7, 1.5, 0.3),
+    sph('#ff8a2a', 1.8, 0.4, 0, 0.72, [0.5, 0.5, 1]),
+    sph('#ff8a2a', -1.8, 0.4, 0, 0.72, [0.4, 0.5, 1]),
+    rbox('#fff8ee', 0, 0.85, 0, 3.0, 0.4, 1.3, 0.2),
+    ...[-1.0, 0, 1.0].map((x) => { const p = rbox('#4a9df8', x, 0.88, 0.66, 0.5, 0.22, 0.02, 0.06); return p; }),
+    ...[-1.7, 1.7].map((x) => box('#9aa5b1', x, 1.3, 0, 0.06, 0.8, 0.06)),
+  ] },
+  // Chimenea del barco (origen en la base)
+  chimenea: { ground: true, parts: [
+    rbox('#fff8ee', 0, 2.0, 0, 3.6, 4.0, 3.0, 0.6),
+    rbox('#2d6cc0', 0, 3.4, 0, 3.66, 0.6, 3.06, 0.6),
+    rbox('#ef4b4b', 0, 4.25, 0, 3.66, 0.5, 3.06, 0.6),
+    rbox('#33292b', 0, 4.7, 0, 3.3, 0.4, 2.7, 0.5),
+    cyl('#5c6670', -0.6, 5.0, 0, 0.35, 0.35, 0.6, 12),
+    cyl('#5c6670', 0.6, 5.0, 0, 0.35, 0.35, 0.6, 12),
+  ] },
+  // Contenedor de carga (6 x 2,6 x 2,4 m) a lo largo de x
+  contenedor_mar: { ground: true, parts: [
+    box('#ef4b4b', 0, 1.3, 0, 6.0, 2.6, 2.4),
+    ...[-2.4, -1.6, -0.8, 0, 0.8, 1.6, 2.4].flatMap((x) => [box('#c0392b', x, 1.3, 1.21, 0.18, 2.4, 0.03), box('#c0392b', x, 1.3, -1.21, 0.18, 2.4, 0.03)]),
+    box('#c0392b', 3.01, 1.3, 0, 0.03, 2.5, 2.3),
+    ...[-0.5, 0.5].map((z) => box('#9aa5b1', 3.03, 1.3, z, 0.03, 2.3, 0.05)),
+  ] },
+  // Grúa del muelle (pórtico de 4 patas; origen en el centro de la base)
+  grua: { ground: true, parts: [
+    ...[[-3, -2], [3, -2], [-3, 2], [3, 2]].map(([x, z]) => box('#ffc94a', x, 4.5, z, 0.5, 9.0, 0.5)),
+    box('#ffc94a', 0, 9.2, -2, 6.5, 0.6, 0.5), box('#ffc94a', 0, 9.2, 2, 6.5, 0.6, 0.5),
+    box('#ffc94a', -3, 9.2, 0, 0.5, 0.6, 4.5), box('#ffc94a', 3, 9.2, 0, 0.5, 0.6, 4.5),
+    box('#ffc94a', 0, 10.0, 4.0, 1.2, 0.8, 14.0),
+    rbox('#4a9df8', 0, 10.9, -1.5, 2.2, 1.6, 2.2, 0.15),
+    box('#9fd8ff', 0, 11.0, -0.39, 1.8, 0.8, 0.02),
+    box('#33292b', 0, 7.5, 9.0, 0.04, 4.2, 0.04),
+    box('#5c6670', 0, 5.3, 9.0, 0.8, 0.3, 0.8),
+    ...[[-3, -2], [3, -2], [-3, 2], [3, 2]].map(([x, z]) => box('#33292b', x, 0.15, z, 0.9, 0.3, 0.9)),
+  ] },
+  // Radar del puente de mando
+  radar_barco: { ground: true, parts: [
+    cyl('#9aa5b1', 0, 0.8, 0, 0.06, 0.08, 1.6, 8),
+    box('#fff8ee', 0, 1.7, 0, 1.8, 0.12, 0.2),
+    sph('#ef4b4b', 0, 1.9, 0, 0.08),
+    cyl('#fff8ee', 0.8, 1.2, 0.5, 0.25, 0.25, 0.25, 12),
+  ] },
+  // Guirnalda de banderines (a lo largo de x, 6 m)
+  banderines: { fine: true, parts: [
+    box('#5c6670', 0, 0, 0, 6.0, 0.015, 0.015),
+    ...Array.from({ length: 15 }, (_, i) => cone(['#ef4b4b', '#ffd23f', '#4a9df8', '#5cc96b', '#ff8fc1'][i % 5], -2.8 + i * 0.4, -0.12, 0, 0.1, 0.24, 3, [Math.PI, 0, 0])),
+  ] },
+  // Letrero del barco: ola y sol (sin texto)
+  letrero_barco: { parts: [
+    rbox('#2d6cc0', 0, 0, 0.06, 4.0, 0.9, 0.12, 0.2),
+    { ...sph('#ffd23f', -1.4, 0.05, 0.13, 0.28, [1, 1, 0.2]), e: 0.5 },
+    ...[-0.5, 0.3, 1.1].map((x) => tor('#ffffff', x, -0.1, 0.13, 0.22, 0.05, [0, 0, 0], Math.PI)),
+  ] },
+  // Gaviota posada
+  gaviota: { fine: true, ground: true, parts: [
+    sph('#ffffff', 0, 0.12, 0, 0.09, [1, 0.8, 1.6]),
+    sph('#ffffff', 0, 0.22, 0.1, 0.06),
+    cone('#ffc94a', 0, 0.22, 0.18, 0.02, 0.07, 4, [Math.PI / 2, 0, 0]),
+    box('#9aa5b1', 0.08, 0.14, -0.03, 0.03, 0.06, 0.18), box('#9aa5b1', -0.08, 0.14, -0.03, 0.03, 0.06, 0.18),
+    box('#ffc94a', 0.03, 0.03, 0, 0.01, 0.06, 0.01), box('#ffc94a', -0.03, 0.03, 0, 0.01, 0.06, 0.01),
+  ] },
+  // Ancla pintada en el casco (mira a +z)
+  ancla_casco: { fine: true, parts: [
+    box('#33292b', 0, 0, 0.02, 0.12, 1.2, 0.04),
+    box('#33292b', 0, 0.35, 0.02, 0.6, 0.1, 0.04),
+    tor('#33292b', 0, -0.25, 0.02, 0.4, 0.06, [0, 0, Math.PI], Math.PI),
+    tor('#33292b', 0, 0.68, 0.02, 0.1, 0.04),
+  ] },
+  // Aro del ojo de buey (alrededor de un hueco de 0,6 m)
+  ojo_buey: { fine: true, parts: [tor('#c9d3dc', 0, 0, 0, 0.33, 0.05)] },
+  // Consola del puente de mando
+  consola: { ground: true, parts: [
+    rbox('#5c6670', 0, 0.45, 0, 2.4, 0.9, 0.7, 0.05),
+    box('#33292b', 0, 0.95, 0.05, 2.3, 0.1, 0.6, [-0.35, 0, 0]),
+    ...[-0.8, 0, 0.8].map((x) => ({ ...box('#7fe0c0', x, 0.98, 0.1, 0.5, 0.01, 0.3, [-0.35, 0, 0]), e: 0.7 })),
+    ...[-0.4, 0.4].map((x) => sph('#ef4b4b', x, 1.0, 0.3, 0.04)),
+  ] },
+  // Telón del escenario (rojo, mira a +z)
+  telon: { parts: [
+    ...Array.from({ length: 12 }, (_, i) => cyl(i % 2 ? '#c0392b' : '#ef4b4b', -2.75 + i * 0.5, 1.5, 0, 0.16, 0.16, 3.0, 8)),
+    box('#ffc94a', 0, 3.05, 0.15, 6.2, 0.3, 0.1),
+  ] },
 };

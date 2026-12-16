@@ -245,3 +245,40 @@ test('oficina: puertas, escalera a la azotea, caseta y escalera de incendios', (
   assert.equal(bodyBlocked(world, createBody(36.9, R + 0.05, 8.4)), false);
   assert.equal(bodyBlocked(world, createBody(2.3, 0.05, 2.75, 0.2, 0.5)), false, 'debajo de una mesa');
 });
+
+test('barco: pasarelas, puertas, escaleras entre cubiertas y bordas que no dejan caer al mar', () => {
+  const m = getMap('barco');
+  const world = createWorld(mapColliders(m));
+  const L1 = 3.4, L2 = 6.8;
+  const pasos = [
+    [[46.5, 0, -3.2], [0, 1]],       // muelle → pasarela de carga → bodega
+    [[43.6, 0, 8.0], [-1, 0]],       // bodega → pasillo de camarotes
+    [[40.0, 0, 8.0], [-1, 0], 20],   // pasillo de camarotes a lo largo
+    [[18.95, 0, 8.0], [0, -1]],      // camarote
+    [[30.95, 0, 8.0], [0, 1]],       // camarote del otro lado
+    [[19.0, 0, 8.0], [-1, 0]],       // pasillo → vestíbulo
+    [[13.0, 0, 11.3], [-1, 0]],      // vestíbulo → sala de máquinas
+    [[47.25, 0, 8.0], [0, 1]],       // bodega → lavandería
+    [[33.2, L1, -4.2], [0, 1], 4.4], // rellano del muelle → pasarela → paseo
+    [[16.3, L1, 1.2], [0, 1]],       // paseo → vestíbulo
+    [[19.0, L1, 11.4], [1, 0]],      // vestíbulo → comedor
+    [[35.0, L1, 8.0], [1, 0]],       // comedor → teatro
+    [[13.0, L1, 11.2], [-1, 0]],     // vestíbulo → tienda
+    [[4.8, L1, 8.0], [-1, 0]],       // tienda → popa
+    [[37.5, L1, 12.5], [0, 1]],      // teatro → paseo de estribor
+    [[47.0, L1, 12.0], [1, 0], 8],   // paseo → proa
+    [[2.5, L2, 10.5], [1, 0], 3],    // rellano de popa → cubierta de sol
+    [[33.0, L2, 8.0], [1, 0], 6],    // bar → puente de mando
+  ];
+  for (const [p, d, len] of pasos) assert.equal(pasoLibre(world, p, d, len), null, 'paso en ' + p.join(','));
+  // Salidas de las escaleras
+  for (const [x, y, z] of [[13.05, L1, 9.9], [19.05, L2, 10.8], [51.05, L1, 8.5], [1.15, L2, 10.4], [33.2, L1, -4.0]]) {
+    assert.equal(bodyBlocked(world, createBody(x, y + 0.05, z)), false, `salida de escalera bloqueada en ${x},${y},${z}`);
+  }
+  // Las bordas (con paredes invisibles) no dejan saltar al agua
+  for (const [x, y, z] of [[20, L1 + 2.5, -0.05], [20, L1 + 2.5, 16.05], [-0.05, L1 + 2.5, 8], [59.95, L1 + 2.5, 8], [10, 1.5, -1.6]]) {
+    assert.equal(bodyBlocked(world, createBody(x, y, z, 0.1, 0.5)), true, `se puede caer al agua por ${x},${y},${z}`);
+  }
+  // En la piscina se puede meter un objeto (el agua no tiene colisión)
+  assert.equal(bodyBlocked(world, createBody(27, L2 + 0.05, 8, 0.3, 0.5)), false, 'piscina');
+});

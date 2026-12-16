@@ -3,8 +3,8 @@
 Juego de escondite en 3D para el navegador: un equipo se disfraza de objetos del escenario y el otro
 tiene que encontrarlos. Estilo de juguete *low-poly*, todo el arte y el sonido se generan por código.
 
-> Estado: **fase 5 (cinco mapas)**. Modo de práctica y salas multijugador con código en la Casa de la abuela,
-> el Supermercado, la Juguetería de noche, el Colegio y la Oficina.
+> Estado: **fase 6 (seis mapas)**. Modo de práctica y salas multijugador con código en la Casa de la abuela,
+> el Supermercado, la Juguetería de noche, el Colegio, la Oficina y el Barco de crucero.
 
 ## Cómo jugar
 
@@ -114,6 +114,12 @@ Necesita un navegador con WebGL 2 (Chrome, Edge, Firefox o Safari recientes).
    espumillón (debajo de las mesas caben los objetos pequeños). Recepción, archivo, reprografía, aseos, sala de
    reuniones, office con cocina y zona de descanso. Escalera interior a la azotea y escalera de incendios por
    fuera; calle delante y aparcamiento en el hueco de la L.
+6. **Barco de crucero**: amarrado en un muelle con terminal, contenedores y grúa. Tres cubiertas: abajo la
+   sala de máquinas, doce camarotes, lavandería y bodega de carga; en medio el paseo exterior con botes
+   salvavidas colgados (se puede subir a ellos), tienda de recuerdos, vestíbulo con piano, comedor con bufé y
+   teatro con escenario; arriba la cubierta de sol con piscina (el agua no frena, se puede uno meter dentro),
+   tumbonas, bar, chimenea y puente de mando con timón. Se sube por la escalera principal, la de servicio, la de
+   popa y la pasarela de embarque; también se entra por la pasarela de carga. Las bordas no dejan caer al mar.
 
 Cada mapa tiene su propia música (generada con Web Audio) y más de 40 tipos de objetos en los que transformarse.
 
@@ -219,7 +225,7 @@ Para probarlo a mano en un mismo ordenador sin internet, abre dos pestañas con 
 dirección (por ejemplo <http://localhost:8000/?red=local>), crea la sala en una y únete en la otra.
 
 Capturas de un mapa desde cámaras fijas para comparar la calidad gráfica (`baja`, `media` o `alta`;
-el tercer argumento es el mapa: `casa`, `super`, `jugueteria`, `colegio` u `oficina`):
+el tercer argumento es el mapa: `casa`, `super`, `jugueteria`, `colegio`, `oficina` o `barco`):
 
 ```bash
 node tools/vistas.mjs alta tools/capturas/vistas super

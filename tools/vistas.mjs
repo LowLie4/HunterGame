@@ -1,6 +1,6 @@
 // Herramienta de desarrollo: hace capturas del mapa desde varias cámaras fijas para comparar
 // la calidad gráfica. No forma parte del juego.
-// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas] [mapa: casa|super|jugueteria|colegio|oficina]
+// Uso: node tools/vistas.mjs [calidad: baja|media|alta] [carpeta-de-capturas] [mapa: casa|super|jugueteria|colegio|oficina|barco]
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -91,6 +91,17 @@ const ALL_VIEWS = {
     office: { pos: [7.6, 1.8, 26.6], look: [12, 0.9, 31] },
     azotea: { pos: [1.5, 3.4 + 2.2, 1.0], look: [20, 3.4, 10], focusY: 3.6 },
     aparcamiento: { pos: [42, 3.2, 38], look: [20, 1, 16] },
+  },
+  barco: {
+    muelle: { pos: [6, 4, -13], look: [30, 3, 6] },
+    proa: { pos: [70, 9, -10], look: [45, 3, 8] },
+    camarotes: { pos: [41.5, 1.7, 8.0], look: [20, 1.2, 8] },
+    camarote: { pos: [27.0, 1.7, 6.2], look: [24, 0.6, 1.5] },
+    comedor: { pos: [21, 3.4 + 1.8, 3.4], look: [33, 3.4 + 0.6, 11], focusY: 3.9 },
+    teatro: { pos: [37, 3.4 + 2.0, 12.6], look: [45, 3.4 + 0.8, 6], focusY: 3.9 },
+    piscina: { pos: [16.5, 6.8 + 2.5, 12.5], look: [30, 6.8, 6], focusY: 7.2 },
+    puente: { pos: [39.6, 6.8 + 1.8, 12.6], look: [45.5, 6.8 + 0.8, 5], focusY: 7.2 },
+    maquinas: { pos: [11.4, 1.8, 14.8], look: [3, 0.8, 4], focusY: 0.5 },
   },
 };
 const VIEWS = ALL_VIEWS[mapId];

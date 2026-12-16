@@ -1,8 +1,21 @@
 // Versión del juego e historial de cambios (la entrada más nueva va al principio).
-export const VERSION = '0.6.1';
+export const VERSION = '0.7.0';
 export const GAME_NAME = 'Escondecosas';
 
 export const CHANGELOG = [
+  {
+    version: '0.7.0',
+    date: '2026-12-16',
+    title: 'Nuevo mapa: Barco de crucero',
+    items: [
+      'Barco de crucero amarrado en el muelle, con mar e islas alrededor. Los cazadores empiezan en el muelle (terminal de pasajeros, contenedores, grúa, coches y norays).',
+      'Cubierta de abajo: sala de máquinas, vestíbulo, doce camarotes con ojos de buey, lavandería y bodega de carga con pasarela al muelle.',
+      'Cubierta del medio: paseo exterior con botes salvavidas colgados, tienda de recuerdos, vestíbulo con piano, comedor con mesas redondas y bufé, teatro con escenario y telón, popa y proa con anclas y cuerdas.',
+      'Cubierta de sol: piscina en la que uno se puede meter, tumbonas, sombrillas, bar con taburetes, chimenea y puente de mando con timón y radar.',
+      'Cuatro escaleras y dos pasarelas para moverse entre cubiertas; las bordas tienen paredes invisibles para que nadie caiga al agua.',
+      '22 objetos nuevos (salvavidas, tumbona, sombrilla, flotador, cóctel, taburete, timón, noray, ancla, maleta de ruedas, carro de equipaje, barril…) y canción propia con aire caribeño.',
+    ],
+  },
   {
     version: '0.6.1',
     date: '2026-12-08',

@@ -479,7 +479,9 @@ void main() {
     const cx = (map.bounds.min[0] + map.bounds.max[0]) / 2, cz = (map.bounds.min[2] + map.bounds.max[2]) / 2;
     const half = Math.max(map.bounds.max[0] - map.bounds.min[0], map.bounds.max[2] - map.bounds.min[2]) / 2;
     const geos = [];
-    const ground = new THREE.CircleGeometry(260, 48).rotateX(-Math.PI / 2).translate(cx, -0.04, cz).toNonIndexed();
+    // Con «sea» el suelo de fuera es mar (más bajo, sin árboles) y las colinas son islas lejanas
+    const gy = o.y ?? -0.04;
+    const ground = new THREE.CircleGeometry(260, 48).rotateX(-Math.PI / 2).translate(cx, gy, cz).toNonIndexed();
     const n = ground.attributes.position.count;
     ground.deleteAttribute('uv');
     _c.set(o.ground).convertSRGBToLinear();
@@ -495,14 +497,14 @@ void main() {
       c.applyMatrix4(_m.compose(_v.set(x, y, z), _q.setFromAxisAngle(UP, yaw), _s.set(sx, sy, sz)));
       geos.push(c);
     };
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < (o.sea ? 0 : 90); i++) {
       const a = r() * Math.PI * 2, d = half + 6 + Math.pow(r(), 0.7) * 70;
       const t = r() < trees[0][1] ? 0 : 1;
       place(tg[t], cx + Math.cos(a) * d * 1.05, 0, cz + Math.sin(a) * d, r() * 6, 1 + r() * 1.2);
     }
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2 + r() * 0.4, d = 115 + r() * 30;
-      place(hill, cx + Math.cos(a) * d, -4, cz + Math.sin(a) * d, r() * 6, 30 + r() * 25, 10 + r() * 12, 22 + r() * 14);
+      place(hill, cx + Math.cos(a) * d, gy - 4, cz + Math.sin(a) * d, r() * 6, 30 + r() * 25, 10 + r() * 12, 22 + r() * 14);
     }
     const merged = mergeGeometries(geos, false);
     geos.forEach((g) => g.dispose()); tg.forEach((g) => g.dispose()); hill.dispose();

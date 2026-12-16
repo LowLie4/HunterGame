@@ -14,6 +14,8 @@ export const SONGS = {
   colegio: { bpm: 104, key: 67, prog: [[0, 4, 7], [-5, -1, 2], [-3, 0, 4], [-7, -3, 0]], lead: 'triangle', pad: 'triangle', bass: 'triangle', density: 0.58, hat: 0.02, bell: false },
   // Oficina: ritmo ligero de ascensor, con algo de swing (re mayor)
   oficina: { bpm: 96, key: 62, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [2, 5, 9, 12], [-5, -1, 2, 5]], lead: 'sine', pad: 'triangle', bass: 'triangle', density: 0.5, hat: 0.025, bell: true },
+  // Barco de crucero: aire caribeño de vacaciones, con campanitas (mi bemol mayor)
+  barco: { bpm: 116, key: 63, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14, 17], [0, 4, 7]], lead: 'triangle', pad: 'sine', bass: 'triangle', density: 0.66, hat: 0.035, bell: true },
   // Juguetería de noche: caja de música algo misteriosa (la menor)
   jugueteria: { bpm: 78, key: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], lead: 'sine', pad: 'sine', bass: 'sine', density: 0.42, hat: 0, bell: true },
 };
